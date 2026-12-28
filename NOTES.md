@@ -20,6 +20,26 @@
 - Pictures for DualPass HD (rule C73): `LOADING/*.TIM` (9), `FRONTEND/*.TIM` (3), the `.STY` graphics, `DATA/ENDSTUFF.PAK`,
   `DATA/NYC.GCI`, the intro video (not looked at yet).
 
+## Played (2026-12-28, build of commit "InitHeap", Mac mini SKYNET, hidden window, silent)
+
+- Reached and seen: legal screens, intro video, title, language choice (5 flags), main menu, player name, start area 1, the streets of area 1, pause
+  menu, the save screens. `first_run.py`: 50.6 VBlanks/s over about 182 s, 36 pictures, 30 different. `miss_total` 0 on every run.
+- Controls (on foot): CROSS forwards, SQUARE backwards, LEFT/RIGHT turn (about 4.5 degrees a frame), START pause. The D-pad does not walk.
+- Player name `BIGSCORE` gives $1,000,000 (cheat names are in `FRONTEND.OVL`).
+- Sound on foot: `underruns` 0, voices audible (peak 20650), sound from the disc (XA, intro and
+  menus) audible for 1,126,312 frames; no music on foot (the radio plays in cars: not yet
+  checked). `out.overflow_drops` went from 115,054 to 140,868 over one walk: watch it in the long test.
+
+## Saving (seen 2026-12-28)
+
+- The save point is the "JESUS SAVES" church next to the start point of area 1, by the floppy disk. It costs $50,000 (`50000` at 0x80107F74;
+  script `WIL.SCR` command 864, opcode 438, loaded at 0x80128B50; the routine that builds the save data is 0x800BF738).
+- Flow: "THIS IS A STATUS SAVE POINT" (CIRCLE confirms, TRIANGLE cancels), front end loads, memory card screen, CROSS on a free block, CROSS for
+  yes, "GAME SAVED AS BIGSCORE0", CROSS: back in the district, $50,000 less ($999,600 to $949,600).
+- **The trigger was reached by writing the player's position** (x, y in 16.16 at 0x8011FAC4 and its copies, to 40.25, 34.375), not by walking.
+  Walking stopped at y 34.50. To check: walk into it with the pad.
+- Card: `saves-test/` on the machine that ran the game. Product code `BESLES-01404`.
+
 ## Code
 
 - `SLES_014.04`: 0x80010000 to 0x80039800. It loads `frontend.ovl` and `game.ovl` (names at 0x80010000 and 0x80010010) at
