@@ -13,7 +13,8 @@ OUT = os.path.abspath(sys.argv[1]); os.makedirs(f'{OUT}/frames', exist_ok=True);
 CROSSROADS = (43.4, 27.8)                      # north-east of the church: cars wait there
 TO_CROSSROADS = [(41.2, 35.5), (42.5, 35.5), (42.6, 30.0), CROSSROADS]
 SCENE = [(100, 'CROSS'), (20, 'CROSS+LEFT'), (130, 'CROSS'), (20, 'CROSS+RIGHT'), (170, 'CROSS'), (25, 'CROSS+LEFT'), (120, 'CROSS'),
-         (25, 'CROSS+RIGHT'), (150, 'CROSS'), (40, 'SQUARE'), (20, 'CROSS+LEFT'), (150, 'CROSS'), (20, 'CROSS+RIGHT'), (110, 'CROSS')]
+         (25, 'CROSS+RIGHT'), (150, 'CROSS'), (40, 'SQUARE'), (20, 'CROSS+LEFT'), (150, 'CROSS'), (20, 'CROSS+RIGHT'), (110, 'CROSS'),
+         (200, 'CROSS'), (25, 'CROSS+LEFT'), (175, 'CROSS'), (25, 'CROSS+RIGHT'), (80, 'CROSS')]      # 1605 pictures: 32 s
 BIT = dict(UP=4, RIGHT=5, DOWN=6, LEFT=7, TRIANGLE=12, CIRCLE=13, CROSS=14, SQUARE=15)
 def pad(keys):
     b = 0xFFFF
