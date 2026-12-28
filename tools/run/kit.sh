@@ -1,6 +1,7 @@
 #!/bin/bash
 # kit.sh first <kit.zip> <new folder>   the macOS kit as a new player gets it, by clicks in its windows: unzip, open, "Generate & rebuild",
 #                                       "Confirm BIOS and Disc", PLAY; new game, save in the church, quit, open again, PLAY, load the game.
+# kit.sh setup <kit.zip> <new folder>   the set-up alone; kit.sh play <set up kit folder>: what follows it.
 # kit.sh soak <set up kit folder> [30]    the 30 minutes of a release on that kit, from its saved game: tools/run/soak.py.
 # kit.sh film <set up kit folder> <take folder>   a take in the streets at 4x from the saved game: tools/run/film.py.
 # From Broken Sword's tools/run/kit.sh. The disc is given with --disc at the first opening: the system's file window cannot be scripted.
@@ -27,7 +28,19 @@ open_kit() {                       # open_kit <name> <seconds to wait> <launcher
   echo "FAILED: $name: the game did not start"; grep -v audiodiag "$L/$name.log" | tail -15 | cut -c1-200; exit 1
 }
 play() { echo "wait:120;shot:$L/$1-1.png;click:969,820;wait:54000"; }           # the PLAY button of the launcher
-setup_script() { echo "wait:120;shot:$L/$1-1.png;click:374,783;wait:600;shot:$L/$1-2.png;click:483,759;wait:600;shot:$L/$1-3.png;click:969,820;wait:54000"; }
+setup_script() {                   # "Check tools", then "Generate & rebuild", where they are in a window of 1100x880
+  echo "wait:120;shot:$L/setup1.png;click:323,548;wait:600;shot:$L/setup2.png;click:366,766;wait:600;shot:$L/setup3.png;wait:54000"; }
+build_as_player() {                # opens the unzipped kit and waits until the game it built opens by itself (the file window cannot be scripted)
+  rm -f "$L"/setup*.png; local i t=$(date +%s)
+  ( cd "$K" && exec env -i HOME="$HOME" USER="$USER" TERM=xterm TMPDIR="${TMPDIR:-/tmp}" PSX_VSYNC=0 $HIDE LNG_FORCE_USABLE_BOUNDS=1920x1080 \
+      SDL_AUDIO_DRIVER=dummy SDL_AUDIODRIVER=dummy LNG_SCRIPT="$(setup_script)" \
+      zsh -lc 'export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"; exec ./Grand_Theft_Auto_2 --disc "$1"' kit "$CUE" ) > "$L/setup.log" 2>&1 & R=$!
+  for i in $(seq 360); do
+    sleep 5; grep -q "game config .*build-release" "$L/setup.log" && break; kill -0 $R 2>/dev/null || break
+  done
+  grep -q "game config .*build-release" "$L/setup.log" || { echo "FAILED: the built game did not open (see $L/setup*.png)"; grep -v audiodiag "$L/setup.log" | tail -12 | cut -c1-200; exit 1; }
+  echo "built, and the game's own window opened by itself: $(( $(date +%s) - t )) s"; sleep 45; stop; pkill -f "$K/" 2>/dev/null; sleep 3
+}
 own_port() {                       # the setup starts the game again without our arguments: the tested copy's game.toml names the project's port
   local f
   for f in "$K/game.toml" "$K/build-release/game.toml"; do [ -f "$f" ] && "$PY" - "$f" $PORT <<'PY'
@@ -48,23 +61,30 @@ route() {                          # route <name> "<walk.py steps>": drive the r
 LOAD="1500 START 200 START 300 CROSS 300 DOWN CROSS 500 CROSS 300 CROSS 600 CROSS 900 CROSS 1500 ram:loaded"
 NEW="1500 START*6 200 START*6 300 CROSS*6 300 CROSS*6 200 CROSS*6 100 SQUARE*6 8 SQUARE*6 8 SQUARE*6 8 SQUARE*6 8 SQUARE*6 8 SQUARE*6 8 RIGHT*6 8 CROSS*6 8 DOWN*6 8 LEFT*6 8 CROSS*6 8 UP*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 CROSS*6 8 DOWN*6 8 DOWN*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 CROSS*6 8 UP*6 8 UP*6 8 CROSS*6 8 DOWN*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 CROSS*6 8 DOWN*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 CROSS*6 8 UP*6 8 UP*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 CROSS*6 8 CIRCLE*6 100 DOWN*6 10 DOWN*6 10 CROSS*6 1800 goto:40.25:35.2 goto:40.25:34.3 200 CIRCLE 1500 CROSS 300 CROSS 600 CROSS 900"
 saved() { head -c 8192 "$1" | grep -q BESLES-01404; }
-case "$MODE" in
-first)
-  Z="$2"; K="$3"; [ -e "$K" ] && { echo "$K exists"; exit 2; }; rm -rf "$L"/open* "$L"/again*
-  mkdir -p "$K" && unzip -q "$Z" -d "$K" && own_port || exit 1; K="$(cd "$K" && pwd)"
-  open_kit open 1800 "$(setup_script open)" --disc "$CUE"
+confirm_and_play() { echo "wait:120;shot:$L/$1-1.png;click:479,759;wait:600;shot:$L/$1-2.png;click:969,820;wait:54000"; }
+unzip_new() { [ -e "$K" ] && { echo "$K exists"; exit 2; }; mkdir -p "$K" && unzip -q "$Z" -d "$K" || exit 1; K="$(cd "$K" && pwd)"; own_port || exit 1; }
+play_as_player() {                 # "Confirm BIOS and Disc", PLAY, a new game saved in the church; quit; open again, PLAY, load the game
+  rm -rf "$L"/open* "$L"/again*; own_port || exit 1
+  open_kit open 120 "$(confirm_and_play open)"
   route new "$NEW quit"; stop; sleep 3
-  C=""; for f in $(find "$K" -name card1.mcd); do saved "$f" && C="$f"; done
+  local C="" f; for f in $(find "$K" -name card1.mcd); do saved "$f" && C="$f"; done
   [ -n "$C" ] || { echo "FAILED: no save on the card"; exit 1; }; echo "the save is in ${C#$K/}"
-  open_kit again 120 "$(play again)"                            # no --disc: the choice must have been kept
+  open_kit again 120 "$(play again)"                             # no --disc: the choice must have been kept
   route load "$LOAD quit"; stop
-  echo "KIT FIRST DONE: look at the pictures of logs/kit" ;;
+  echo "KIT FIRST DONE: look at the pictures of logs/kit"
+}
+case "$MODE" in
+first) Z="$2"; K="$3"; unzip_new; build_as_player; play_as_player ;;
+setup) Z="$2"; K="$3"; unzip_new; build_as_player; du -sh "$K"; echo "KIT SETUP DONE" ;;
+play)  K="$(cd "$2" && pwd)" || exit 1; play_as_player ;;
 soak)                                           # PLAY in the launcher, the saved game, then soak.py
   K="$(cd "$2" && pwd)" && own_port || exit 1
+  # a kit set up on another of our machines: its stored disc path points there
+  for f in "$K/build-release/settings.toml" "$K/build-release/disc.cfg" "$K/build-release/rom.cfg"; do [ -f "$f" ] && sed -i '' "s#/Users/[^/]*/RecompWorker/GTA2Recomp/ISO#$W/ISO#" "$f"; done
   # the real sound device, muted (rule C46: the test device of the minis reads too slowly): nothing comes out of the computer
   [ -f "$K/build-release/settings.toml" ] || : > "$K/build-release/settings.toml"
   for f in $(find "$K" -name settings.toml); do "$PY" tools/run/volume.py "$f" 0; echo "volume 0 in ${f#$K/}"; done
-  SOUND_ENV="SDL_AUDIO_DRIVER=coreaudio SDL_AUDIODRIVER=coreaudio"; open_kit soak 120 "$(play soak)"
+  SOUND_ENV="SDL_AUDIO_DRIVER=coreaudio SDL_AUDIODRIVER=coreaudio"; open_kit soak 120 "$(confirm_and_play soak)"
   route soak "$LOAD"; rm -rf logs/shots; mkdir -p logs/shots
   "$PY" tools/run/soak.py "${3:-30}" > "$L/soak-run.log" 2>&1; rc=$?; rm -rf "$L/soak-shots"; cp -R logs/shots "$L/soak-shots"; stop
   tail -20 "$L/soak-run.log" | cut -c1-250; exit $rc ;;
