@@ -34,6 +34,24 @@ seeds = "seeds/ghidra_funcs.txt"
 out_dir = "generated"
 strict = true
 
+# The start-up code calls BIOS InitHeap with a base 4 bytes into its own list of constructors (0x80039364). The console's InitHeap
+# writes one zero at the base; the free BIOS of the engine wrote an 8-byte block header from the next 8-byte boundary, over the
+# second constructor, and the game left to address 0. The game never calls malloc: its InitHeap does what the console's does.
+# Same repair in the free BIOS since 2026-12-22 (nugget 43d1adce2): drop both entries with an engine image built from it.
+[[recompiler.patch]]
+id = "initheap-like-console-1"
+address = "0x8001C508"
+expected = "0x240A00A0"
+replacement = "0x03E00008"
+note = "jr ra"
+
+[[recompiler.patch]]
+id = "initheap-like-console-2"
+address = "0x8001C50C"
+expected = "0x01400008"
+replacement = "0xAC800000"
+note = "sw zero,0(a0), in the delay slot"
+
 [runtime]
 window_title = "Grand Theft Auto 2 Recompiled"
 memcard_dir = "saves"

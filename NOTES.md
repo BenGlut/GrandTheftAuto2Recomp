@@ -26,6 +26,10 @@
   **0x80039378**, the end of its list of constructors, one over the other (calls at 0x80011d58 and 0x80011e00).
 - Code runs named in `aot/overlays.json`: front end 0x80125ED0..0x80136B68 (the file is mostly data), game 0x8003937C..0x80106A78
   (pointer tables follow). Extraction checked on the disc: 2 images. `overlay_region_floor = "0x39378"` in `game.toml`.
+- **Free BIOS and InitHeap** (read in the memory, 2026-12-28): with the engine's OpenBIOS the game left to address 0 right after its
+  start. `InitHeap(0x80039364, ...)` wrote a block header at 0x80039368, over the second constructor (the list at 0x80039360
+  holds 0x8001260C, 0x80012AE8, 0x80015684). The console writes one zero at the base. Repaired by two `[[recompiler.patch]]`
+  entries in `game.toml`; the game calls no other heap function.
 - To be studied: frame step (50 or 25 pictures), pads, where text and language are chosen.
 
 ## Commands
