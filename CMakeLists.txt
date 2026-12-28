@@ -44,6 +44,23 @@ psxrecomp_add_game_runtime(psx-runtime
     CODEGEN_SETUP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/codegen_setup.c"
 )
 
+# This repository's own mods, active only through their packages in mods/preloaded.
+target_sources(psx-runtime PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/mods/plugins/gta2_hd_textures.cpp"
+)
+# The pack holds "-index8" pictures for the cars: an engine that does not know them draws the cars as noise.
+file(STRINGS "${PSXRECOMP_ROOT}/runtime/include/hd_texture_pack.h" _index8 REGEX "HD_TEXTURE_PALETTE_INDEXED8")
+if(NOT _index8)
+    message(FATAL_ERROR "This psxrecomp has no HD_TEXTURE_PALETTE_INDEXED8: take the engine that framework_pins.txt names or a later one.")
+endif()
+# HD pack made from the player's disc: it runs tools/assets/gta2_hdpack.py with the Python that builds the game.
+find_package(Python3 COMPONENTS Interpreter)
+if(NOT Python3_EXECUTABLE)
+    set(Python3_EXECUTABLE python3)
+endif()
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/mods/plugins/gta2_hd_textures.cpp" PROPERTIES
+    COMPILE_DEFINITIONS "GTA2_PYTHON=\"${Python3_EXECUTABLE}\";GTA2_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\"")
+
 foreach(_cfg game.toml game_options.toml)
     add_custom_command(TARGET psx-runtime POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different

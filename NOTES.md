@@ -62,11 +62,22 @@
   blocks (4 sides, lid, arrows, ground type: 1 = road). Tile numbers go up to 1023 while the pages hold 384: the
   remap is not found, so the HD tool takes the roads by the tint of one plain road tile a district.
 
-## DualPass HD (waits for 0.2.0)
+## DualPass HD (2026-12-28)
 
-The tool, the launcher switch and the notes of what was measured are on the local branch `hd-dualpass`. It needs the
-engine branch `hd-index8` (commit fe48cbcd of the local psxrecomp copy): a sprite page holds 16-colour sprites and
-256-colour cars and needs one index picture for each.
+`tools/assets/gta2_hdpack.py` makes 140 pictures from a disc: 116 sheets and 24 car pages. Pass 1 takes about 2 minutes
+on 4 cores here.
+
+- A sprite page holds 16-colour sprites AND 256-colour cars. It gets two palette-index pictures: `<crc>-index.png`
+  (16 colours) and `<crc>-index8.png` (256). The second name needs psxrecomp with `HD_TEXTURE_PALETTE_INDEXED8`
+  (branch `hd-index8` of the local engine copy, commit fe48cbcd, not yet in kit-common); CMakeLists.txt refuses an
+  older engine, which would draw the cars as noise.
+- Cars: many car records have no size, so the disc does not say which palette each car uses. Pass 1 picks, for each
+  16 x 16 square, the car palette or repaint (218..253) that reads it with the least noise. One fixed palette drew
+  ripples on the taxi.
+- Cars and damage pieces keep pass 1. Loading and legal screens are copied straight into the frame buffer: no
+  texture draw, nothing to replace.
+- The launcher switch is `mods/plugins/gta2_hd_textures.cpp` with `mods/preloaded/packages/gta2.hd-textures`.
+  `tools/run/hd.sh` plays the same steps with it off or on, at 4x.
 
 ## Code
 
