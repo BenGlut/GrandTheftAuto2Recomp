@@ -5,12 +5,13 @@ The inputs are the SCENE below, so they are the same twice: a save state is take
 and the scene is played at a stretch for the sound. PSX_INTERNAL_RESOLUTION=4x gives pictures at four times the console's size."""
 import math, os, sys, time
 from dbg import call, picture
-from goto import where
+from goto import goto, where
 W = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 if len(sys.argv) < 2: sys.exit(__doc__)
 OUT = os.path.abspath(sys.argv[1]); os.makedirs(f'{OUT}/frames', exist_ok=True); 
 # (pictures, buttons held): TO_ROAD is played before the take; then the script gets into a car, and SCENE is filmed; 50 pictures a second
-TO_ROAD = [(100, '')]                                   # tools/run/kit.sh film walks to the crossroads before
+CROSSROADS = (43.4, 27.8)                      # north-east of the church: cars wait there
+TO_CROSSROADS = [(41.2, 35.5), (42.5, 35.5), (42.6, 30.0), CROSSROADS]
 SCENE = [(100, 'CROSS'), (20, 'CROSS+LEFT'), (130, 'CROSS'), (20, 'CROSS+RIGHT'), (170, 'CROSS'), (25, 'CROSS+LEFT'), (120, 'CROSS'),
          (25, 'CROSS+RIGHT'), (150, 'CROSS'), (40, 'SQUARE'), (20, 'CROSS+LEFT'), (150, 'CROSS'), (20, 'CROSS+RIGHT'), (110, 'CROSS')]
 BIT = dict(UP=4, RIGHT=5, DOWN=6, LEFT=7, TRIANGLE=12, CIRCLE=13, CROSS=14, SQUARE=15)
@@ -20,7 +21,7 @@ def pad(keys):
     return dict(port=1, buttons=hex(b), connected=1)
 def hold(keys, n): call('set_input', **pad(keys)); step(n); call('set_input', **pad(''))
 
-DRIVING = 1.6                                 # blocks in 40 pictures: a car; a walker covers about half of it
+DRIVING = 0.8                                 # blocks in 40 pictures: a walker covers 0.3 to 0.5
 def fail(why): sys.exit('FAILED: ' + why)
 def step(n):
     while n > 0:
@@ -44,13 +45,17 @@ def plan():
     events, at = {}, 0
     for n, keys in SCENE: events.setdefault(at, []).append(('set_input', pad(keys))); at += n
     return events, at
+def apart(a, b): return math.hypot(b[0] - a[0], b[1] - a[1])
 def get_in():
-    """Onto the road, then TRIANGLE each time a car may be close, until the player moves as fast as a car (cars stop for someone in the road)."""
-    for n, keys in TO_ROAD: hold(keys, n)
-    for i in range(30):
-        step(60); hold('TRIANGLE', 6); step(90); a = where(); hold('CROSS', 40); b = where(); d = math.hypot(b[0] - a[0], b[1] - a[1])
-        print(f'try {i}: moved {d:.2f} blocks in 40 pictures, at {b}', flush=True)
-        if d > DRIVING: hold('SQUARE', 50); step(50); return True
+    """Stands where the walk ended, a crossroads where cars stop, and presses TRIANGLE until the player moves: that is getting into a car. Then
+    a short drive must go further than a walker would."""
+    for i in range(150):
+        a = where(); hold('TRIANGLE', 6); step(45); b = where()
+        if apart(a, b) < 0.15: continue
+        step(60); b = where(); hold('CROSS', 40); c = where()
+        print(f'try {i}: TRIANGLE moved {apart(a, b):.2f}, then {apart(b, c):.2f} blocks in 40 pictures, at {c}', flush=True)
+        if apart(b, c) > DRIVING: hold('SQUARE', 40); step(50); return True
+    print(f'no car in 150 tries, at {where()}', flush=True)
     return False
 def play(pictures):
     """The scene from its save state; returns the sound samples of its first and after its last picture."""
@@ -67,6 +72,9 @@ def play(pictures):
     return a, b
 
 events, total = plan()
+for attempt in range(4):                          # walking by the player's position: a wall can stop one attempt, not every one
+    for point in TO_CROSSROADS: goto(*point)
+    if apart(where(), CROSSROADS) < 1: break
 r = call('pause')
 if not r.get('ok'): fail(f'{r} (PSX_X_DEBUG_PAUSE=1 is missing)')
 print('in a car' if get_in() else 'NO CAR: the take is on foot', flush=True)

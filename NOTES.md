@@ -89,3 +89,13 @@ Start one only if the one before ended with 0.
 ```bash
 python3 -I "<notes>/shared/pool.py" build <this folder> gta2-build1 'tools/run/generate.sh && tools/run/build.sh && tools/run/run.sh build-release tools/run/first_run.py' logs
 ```
+
+## 0.1.0: the kit as a new player gets it (2026-12-28, kit of commit bdd413a, `tools/run/kit.sh`)
+
+- Set-up from the zip by the launcher's buttons (Check tools, Generate & rebuild): the built game opened by itself after 115 s (Mac mini M6).
+  The disc was given with `--disc`: the system's file window cannot be scripted.
+- Confirm BIOS and Disc, PLAY, new game, save in the church (`saves/card1.mcd`), program closed, opened again without `--disc`, loaded: the
+  church with the saved money. Unknown code 0 in both runs.
+- 20 minutes on that kit, real sound device muted: slowest half minute 49.74 VBlanks a second, 32 % of a core, 220 MB at most, the device read
+  1201 s of sound in 1201 s, underruns 0, `overflow_drops` 0, unknown code 0, interpreter 24,321 instructions. The pictures show walking, a van
+  driven, a crossroads full of cars.

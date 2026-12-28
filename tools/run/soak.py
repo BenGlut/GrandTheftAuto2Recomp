@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """soak.py <minutes>: play the running game for <minutes> from the streets, at normal speed and without a pause: walk, turn, take cars and
-drive them with random presses of the pad (never START or SELECT, so nothing is saved or erased). Every 30 seconds: VBlanks a second (50 on this
+drive them with random presses of the pad (never START or SELECT; by chance it can walk into the church and answer its save screens). Every 30 seconds: VBlanks a second (50 on this
 disc), sound underruns, the sound heard, unknown code, memory, and every two minutes a picture. Ends FAILED on a slow half minute, a sound
 underrun, unknown code, or a picture that no longer changes. Start it through tools/run/kit.sh soak <set up kit folder> <minutes>."""
 import random, subprocess, sys, time
