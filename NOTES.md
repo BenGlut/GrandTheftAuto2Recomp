@@ -99,3 +99,8 @@ python3 -I "<notes>/shared/pool.py" build <this folder> gta2-build1 'tools/run/g
 - 20 minutes on that kit, real sound device muted: slowest half minute 49.74 VBlanks a second, 32 % of a core, 220 MB at most, the device read
   1201 s of sound in 1201 s, underruns 0, `overflow_drops` 0, unknown code 0, interpreter 24,321 instructions. The pictures show walking, a van
   driven, a crossroads full of cars.
+- Menu music (film build, quick mode, 2026-12-28): 20 s recorded at the main menu fit a stream of `FRONTEND/FRONTEND.XA` (curve fit 0.85),
+  0.9 dB above that stretch of the disc's own track (`sound_level.py` of the Myst port). The radio is heard in a car (CD input audible 227 s of
+  the 20 minutes); it was not compared, and nobody listened to it.
+- The take of the README is on foot: the traffic is not the same from one take to the next, and the script did not get the player into a car
+  in eight takes. The 20-minute test did drive (a van).
