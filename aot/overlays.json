@@ -1,0 +1,60 @@
+{
+ "schema": "psxrecomp AOT methods v1",
+ "game_id": "SLES-01404",
+ "_comment": [
+  "The start program SLES_014.04 loads frontend.ovl and game.ovl, each over the other, at 0x80039378 (end of its constructor list).",
+  "Only the code runs of the two files are named; the rest of them is data."
+ ],
+ "disc_hashes": {
+  "sha256": "1b5ef7b6c6d36775c1afbc276fe60afd72fd2199e8f2e96fc7441cf428100281"
+ },
+ "cross_image_call_roots": true,
+ "static_output": "generated/overlays_static.c",
+ "expected_records": 2,
+ "checks": [
+  {
+   "method": "words",
+   "file": "SLES_014.04",
+   "file_offset": "0x800",
+   "base": "0x80010000",
+   "values": {
+    "0x80011d50": "0x24e40000",
+    "0x80011d54": "0x3c078004",
+    "0x80011d58": "0x0c004713",
+    "0x80011d5c": "0x24e59378",
+    "0x80011e00": "0x0c004713",
+    "0x80011e04": "0x26e59378"
+   }
+  }
+ ],
+ "images": [
+  {
+   "method": "fixed_address_extents",
+   "extents": [
+    {
+     "file": "FRONTEND.OVL",
+     "file_offset": "0x0",
+     "base": "0x80039378",
+     "address": "0x80125ED0",
+     "load_addr": "0x80125ED0",
+     "size": "0x10C98",
+     "sha256": "5212bd7ed2111b5637b48d6e557e28108b36186fa1dab81c3e4ea22d26135c82"
+    }
+   ]
+  },
+  {
+   "method": "fixed_address_extents",
+   "extents": [
+    {
+     "file": "GAME.OVL",
+     "file_offset": "0x0",
+     "base": "0x80039378",
+     "address": "0x8003937C",
+     "load_addr": "0x8003937C",
+     "size": "0xCD6FC",
+     "sha256": "282749c73a2fbe778a5d446bc5284efe9259a21257f6b0615b288dceb93e0abc"
+    }
+   ]
+  }
+ ]
+}

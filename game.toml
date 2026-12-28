@@ -38,6 +38,9 @@ strict = true
 window_title = "Grand Theft Auto 2 Recompiled"
 memcard_dir = "saves"
 overlay_cache = true
+# The two overlays load at 0x80039378, inside the last page of the start program: lower the overlay region so that they are
+# overlay-cache and AOT eligible.
+overlay_region_floor = "0x39378"
 
 [video]
 renderer = "opengl"
