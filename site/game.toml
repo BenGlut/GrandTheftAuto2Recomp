@@ -82,3 +82,12 @@ state = "Not tested"
 
 [[known_issues]]
 text = "No person has played it yet; the sound was not judged by ear."
+
+[hd]
+method = "none"
+switch = ""
+command = ""
+ai_pass = false
+time = ""
+size = ""
+needs = []
