@@ -78,7 +78,8 @@ on its box. The French (SLES-02453) and American (SLUS-00789) discs are not supp
 | <img src="docs/readme/i-disc.svg" width="24" height="24" alt=""> | **BIOS** | None to find: the free OpenBIOS is built in |
 
 This is an **early version**. A script set it up from the macOS kit and played it (Apple Silicon); **no person has played it yet**, and a real controller
-is not tested. Windows and Linux are not tested. **DualPass HD textures are not in this version**: they are planned for 0.2.0. Tell us how far
+is not tested. Windows is not tested. On Linux: installed from the kit on a fresh
+Ubuntu 24.04 (x86-64) with the packages below; the game starts. Speed, sound and a graphics card were not tested there. **DualPass HD textures are not in this version**: they are planned for 0.2.0. Tell us how far
 you get: [open an issue](https://github.com/BenGlut/GrandTheftAuto2Recomp/issues) with your system and the place in the game.
 
 ## Play in four steps
@@ -89,7 +90,7 @@ you get: [open an issue](https://github.com/BenGlut/GrandTheftAuto2Recomp/issues
 |:---:|:---:|:---:|
 | Apple Silicon (M1 or newer) | Windows 10 / 11, 64-bit | x64 |
 | `…-macos-arm64.zip` | `…-windows-x64.zip` | `…-linux-x64.zip` |
-| **Played by a script** | Built and checked automatically, not yet played | Built automatically, not yet played |
+| **Played by a script** | Built and checked automatically, not yet played | Starts on Ubuntu 24.04, not yet played |
 
 All three are on the **[latest release page](https://github.com/BenGlut/GrandTheftAuto2Recomp/releases/latest)**. Unzip yours into a
 folder of its own, for example `Documents/GTA2`.
