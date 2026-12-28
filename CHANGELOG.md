@@ -2,6 +2,10 @@
 
 Newest first. Versions follow `0.MINOR.PATCH`: MINOR for something new for the player, PATCH for corrections only.
 
-## 0.0.1 - not released
+## 0.1.0
 
-- Project folder and settings. Nothing was built or played.
+First version, for the European disc (SLES-01404).
+
+- The game runs as a native program from your own disc: title, menus, the five languages of the disc, the streets.
+- Saving in the church and loading again after a restart.
+- No BIOS file needed: the free OpenBIOS is in the kit.

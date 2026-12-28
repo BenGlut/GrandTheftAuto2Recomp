@@ -2,9 +2,10 @@ Grand Theft Auto 2 Recompiled @VERSION@
 
 1. Open Grand_Theft_Auto_2 (Grand_Theft_Auto_2.exe on Windows).
 2. In the setup window, click "Browse Disc" and choose the .cue file of your own
-   Grand Theft Auto 2 disc, SLES-01404.
+   Grand Theft Auto 2 disc, European version, SLES-01404.
 3. Click "Generate & rebuild" and wait. The game is built on your computer.
+4. Click "Confirm BIOS and Disc", then "PLAY".
 
 No game disc, game code or retail BIOS is included. OpenBIOS is bundled.
-Your memory cards are inside this folder, in saves or in build-release/saves.
+Your memory cards are inside this folder, in saves or in build-release/saves: keep it when you update.
 What you need and how to install the build tools: README.md.
