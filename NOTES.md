@@ -69,7 +69,7 @@ on 4 cores here.
 
 - A sprite page holds 16-colour sprites AND 256-colour cars. It gets two palette-index pictures: `<crc>-index.png`
   (16 colours) and `<crc>-index8.png` (256). The second name needs psxrecomp with `HD_TEXTURE_PALETTE_INDEXED8`
-  (branch `hd-index8` of the local engine copy, commit fe48cbcd, not yet in kit-common); CMakeLists.txt refuses an
+  (fe48cbcd, in kit-common-next and pinned since 2026-12-28); CMakeLists.txt refuses an
   older engine, which would draw the cars as noise.
 - Cars: many car records have no size, so the disc does not say which palette each car uses. Pass 1 picks, for each
   16 x 16 square, the car palette or repaint (218..253) that reads it with the least noise. One fixed palette drew
