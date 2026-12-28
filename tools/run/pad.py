@@ -3,12 +3,13 @@
 Made to find a route by looking: send one line with shared/pad_send.sh, look at the picture, send the next. Any game.
 Steps: up down left right cross circle square triangle start select l1 l2 r1 r2 (joined with +), each with :frames (20); wait:N; shot;
 dump (the 2 MB of RAM); keep:<address>=<byte> and drop (a byte written again and again); until:<address>=<word> (at most 5 minutes);
-turbo:1 and turbo:0; stats:<tag> (a line in stats.jsonl); wav:<name>. After each line: logs/pad/last.png and status.txt.
+turbo:1 and turbo:0; goto:<x>:<y> and where (GTA2: walk to a map point, say where the player is); stats:<tag> (a line in stats.jsonl); wav:<name>. After each line: logs/pad/last.png and status.txt.
 It holds the queue of the machine all the time it runs: keep it short, quit as soon as you have looked."""
 import json, os, sys, time
 W = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 sys.path.insert(0, os.path.join(W, 'tools', 'run'))
 from dbg import call, frames, picture
+from goto import goto, where
 OUT = f'{W}/logs/pad'; os.makedirs(OUT, exist_ok=True); CMD = f'{W}/work/cmd.txt'
 B = dict(select=0x1, start=0x8, up=0x10, right=0x20, down=0x40, left=0x80, l2=0x100, r2=0x200, l1=0x400, r1=0x800,
          triangle=0x1000, circle=0x2000, cross=0x4000, square=0x8000)
@@ -50,6 +51,8 @@ while time.time() - t0 < LIMIT:
         elif name == 'until':
             a, v = n.split('='); end = time.time() + 300
             while u32(int(a, 16)) != int(v, 16) and time.time() < end: time.sleep(0.5)
+        elif name == 'goto': goto(*map(float, n.split(':')))
+        elif name == 'where': print('player at', where(), flush=True)
         elif name == 'turbo': call('turbo', enabled=int(n))
         elif name == 'stats': stats(n)
         elif name == 'wav': print(call('audio_wav', path=f'{OUT}/{n}.wav'), flush=True)
@@ -57,4 +60,6 @@ while time.time() - t0 < LIMIT:
             if name != 'wait': call('set_input', port=1, buttons=hex(0xFFFF ^ sum(B[x] for x in name.split('+'))))
             go(int(n or 20)); call('clear_input')
     status(done)
+    try: open(f'{OUT}/where.txt', 'w').write('%.2f %.2f\n' % tuple(where()))
+    except (OSError, ValueError): pass
 print('unknown dispatches:', call('dispatch_stats')); print('code run by the interpreter:', call('dirty_ram_stats'))

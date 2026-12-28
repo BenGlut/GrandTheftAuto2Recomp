@@ -27,8 +27,8 @@
 - Controls (on foot): CROSS forwards, SQUARE backwards, LEFT/RIGHT turn (about 4.5 degrees a frame), START pause. The D-pad does not walk.
 - Player name `BIGSCORE` gives $1,000,000 (cheat names are in `FRONTEND.OVL`).
 - Sound on foot: `underruns` 0, voices audible (peak 20650), sound from the disc (XA, intro and
-  menus) audible for 1,126,312 frames; no music on foot (the radio plays in cars: not yet
-  checked). `out.overflow_drops` went from 115,054 to 140,868 over one walk: watch it in the long test.
+  menus) audible for 1,126,312 frames; no music on foot (the radio plays in cars, below).
+  `out.overflow_drops` keeps growing (893,748 to 986,207 over 30 s of game, dummy audio driver, hidden window): to measure in the gate.
 
 ## Saving (seen 2026-12-28)
 
@@ -36,8 +36,12 @@
   script `WIL.SCR` command 864, opcode 438, loaded at 0x80128B50; the routine that builds the save data is 0x800BF738).
 - Flow: "THIS IS A STATUS SAVE POINT" (CIRCLE confirms, TRIANGLE cancels), front end loads, memory card screen, CROSS on a free block, CROSS for
   yes, "GAME SAVED AS BIGSCORE0", CROSS: back in the district, $50,000 less ($999,600 to $949,600).
-- **The trigger was reached by writing the player's position** (x, y in 16.16 at 0x8011FAC4 and its copies, to 40.25, 34.375), not by walking.
-  Walking stopped at y 34.50. To check: walk into it with the pad.
+- **Walking there opens it** (`tools/run/church.sh`: the player stops near x 40.2, y 34.4, with no write to memory). The position is read in 16.16
+  blocks at 0x8011FAC4. A second save asks to overwrite; the card then held one game.
+- **Restart and load** (`tools/run/load.sh`): LOAD GAME shows "1 GAMES AVAILABLE, BIGSCORE0", "LOAD COMPLETED OK", the district loads with the
+  saved money, the player at the church.
+- **Car and radio**: TRIANGLE next to a car gets in (again: gets out); CROSS drives. Roads start north-east of the church (about x 43.5,
+  y 28.5). In a van the XA input is audible (714,506 more audible frames over 17 s of game, `underruns` 0). Not checked by ear.
 - Card: `saves-test/` on the machine that ran the game. Product code `BESLES-01404`.
 
 ## Code
