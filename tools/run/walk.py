@@ -3,7 +3,8 @@
 Steps: a number = wait that many frames; START, CROSS, DOWN, UP, LEFT, RIGHT, TRIANGLE, SQUARE, CIRCLE = press on pad 1 (START@2: on pad 2);
 UP*200 = hold UP for 200 frames (CROSS+UP*200: both); wav:<name> = the last seconds of sound in logs/walk, and audio_stats;
 goto:<x>:<y> = walk the player on foot to that map point (blocks), turning by what the last step did; prints where it ended;
-ram:<name> = keep the 2 MB of memory in logs/ram/<name>.bin (stays on this computer, never in a commit). Pictures in logs/walk."""
+ram:<name> = keep the 2 MB of memory in logs/ram/<name>.bin (stays on this computer, never in a commit);
+vram:<name> = the video memory in logs/ram/vram-<name>.bin; quit = end the game. Pictures in logs/walk."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dbg import call, frames, picture
@@ -22,13 +23,25 @@ for i, s in enumerate(sys.argv[1].split()):
     elif s.startswith('ram:'):
         with open(f'{W}/logs/ram/{s[4:]}.bin', 'wb') as f:
             for a in range(0, 0x200000, 0x1000): f.write(bytes.fromhex(call('read_ram', addr=hex(0x80000000 + a), len=0x1000)['hex']))
+    elif s == 'quit':          # the game ends by its own way: what it still holds (texture dumps) is written
+        print('unknown dispatches:', call('dispatch_stats')); call('quit'); time.sleep(10); break
+    elif s.startswith('vram:'):          # the whole video memory, 1024 x 512 words, as the console holds it (game data: stays in logs/)
+        v = bytearray(1024 * 512 * 2)
+        for y in range(0, 512, 128):
+            for x in range(0, 1024, 128):
+                h = call('vram_peek', x=x, y=y, w=128, h=128)['hex']
+                for r in range(128):
+                    o = ((y + r) * 1024 + x) * 2
+                    v[o:o + 256] = b''.join(int(h[(r * 128 + c) * 4:(r * 128 + c) * 4 + 4], 16).to_bytes(2, 'little') for c in range(128))
+        open(f'{W}/logs/ram/vram-{s[5:]}.bin', 'wb').write(v)
     elif s.startswith('goto:'): goto(*map(float, s.split(':')[1:]))
     elif s.startswith('wav:'): print(call('audio_wav', path=f'{W}/logs/walk/{s[4:]}.wav'), call('audio_stats'), flush=True)
     else:
         keys, _, hold = s.partition('*'); keys, _, p = keys.partition('@'); b = 0xFFFF
         for k in keys.split('+'): b &= ~(1 << BIT[k])
         put(int(p or 1), b); frames(int(hold or 6)); put(int(p or 1), 0xFFFF); frames(20)
-    if not s.startswith(('ram:', 'wav:')): picture(f'{W}/logs/walk/{i:02d}-{s.replace("@", "-").replace("*", "x").replace(":", "-")}.png')
+    if not s.startswith(('ram:', 'vram:', 'wav:')): picture(f'{W}/logs/walk/{i:02d}-{s.replace("@", "-").replace("*", "x").replace(":", "-")}.png')
     print(i, s, 'frame', call('frame')['frame'], flush=True)
-print('unknown dispatches:', call('dispatch_stats'))
-print('interpreted instructions:', call('dirty_ram_stats').get('insns_run'))
+if 'quit' not in sys.argv[1].split():
+    print('unknown dispatches:', call('dispatch_stats'))
+    print('interpreted instructions:', call('dirty_ram_stats').get('insns_run'))
