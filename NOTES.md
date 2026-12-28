@@ -8,20 +8,32 @@
 - Track 1: 546,468,384 bytes, MD5 fc12c6afd1ac7898310014121560c4ba, SHA-1 acf178b3339290974b6da40f4769b017590b6d6a, CRC-32 31485628.
 - Serial SLES-01404, volume GTA2. Program SLES_014.04: load 0x80010000, entry 0x800156D8, size 0x29800.
 
+## Disc contents (read 2026-12-28, `tools/study/ls_disc.py`: 192 files)
+
+- Programs: `SLES_014.04` (start program), `FRONTEND.OVL` (1.6 MB), `GAME.OVL` (1.86 MB). No other file holds code (`scan_code.py`, 187 data files).
+- Three districts: `DATA/{WIL,STE,BIL}.GMP` (map), `.STY` (graphics, about 890 KB each), 22 to 23 `.SCR` mission scripts each; 9 bonus maps in `DATA/BONUS`.
+- Languages: five folders `DATA/{ENGLISH,FRENCH,GERMAN,ITALIAN,SPANISH}`, 13 `.FXT` text files each (`TKEY` header). The front end has a
+  "SELECT LANGUAGE" screen and its own menu text inside `FRONTEND.OVL`. Which screen asks, and whether the choice is saved: not seen yet.
+- Saves: memory card `bu00:`, product code `BESLES-01404`; "LOAD GAME" and save prompts are in `FRONTEND.OVL`. Where the game saves in play: not seen yet.
+- Music and sound: radio in `DATA/AUDIO/{BIL,STE,WIL}.XA` (110 MB each, 8 channels, XA stereo 18,900 Hz); menu music `FRONTEND/FRONTEND.XA`
+  (stereo, 37,800 Hz); intro video `FRONTEND/INTRO.SXA` (with sound); effects in `DATA/AUDIO/*.RAW` + `.SDT`.
+- Pictures for DualPass HD (rule C73): `LOADING/*.TIM` (9), `FRONTEND/*.TIM` (3), the `.STY` graphics, `DATA/ENDSTUFF.PAK`,
+  `DATA/NYC.GCI`, the intro video (not looked at yet).
+
 ## Code
 
-To be studied: other code files (`tools/study/scan_code.py`), overlays and their load addresses, frame step, pads.
-
-- Overlays known ahead go in `aot/overlays.json` (psxrecomp docs/AOT_SHARDING.md); the build takes it when it is there.
-- When one loads below 0x80039800, the end of the program, `[runtime] overlay_region_floor` in `game.toml` has to be lowered to its address.
+- `SLES_014.04`: 0x80010000 to 0x80039800. It loads `frontend.ovl` and `game.ovl` (names at 0x80010000 and 0x80010010) at
+  **0x80039378**, the end of its list of constructors, one over the other (calls at 0x80011d58 and 0x80011e00).
+- Code runs named in `aot/overlays.json`: front end 0x80125ED0..0x80136B68 (the file is mostly data), game 0x8003937C..0x80106A78
+  (pointer tables follow). Extraction checked on the disc: 2 images. `overlay_region_floor = "0x39378"` in `game.toml`.
+- To be studied: frame step (50 or 25 pictures), pads, where text and language are chosen.
 
 ## Commands
 
-Heavy jobs go one at a time through `tools/heavy_lock.sh`. Debug port 4473. The disc is read from `ISO/`, which git ignores.
+Every generate, build and game run goes through the pool of the Mac minis (rules C66, C69, C71); a tag that holds `-gen`, `-title` or `-route`
+is refused for a build job. Debug port 4473. The disc is read from `ISO/`, which git ignores.
 Start one only if the one before ended with 0.
 
 ```bash
-tools/heavy_lock.sh gta2-gen tools/run/generate.sh
-tools/heavy_lock.sh gta2-build tools/run/build.sh
-tools/heavy_lock.sh gta2-first tools/run/run.sh build-release tools/run/first_run.py
+python3 -I "<notes>/shared/pool.py" build <this folder> gta2-build1 'tools/run/generate.sh && tools/run/build.sh && tools/run/run.sh build-release tools/run/first_run.py' logs
 ```
