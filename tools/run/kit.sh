@@ -42,7 +42,7 @@ PY
 }
 route() {                          # route <name> "<walk.py steps>": drive the running game; its pictures go to logs/kit/<name>
   local name="$1" rc; rm -rf logs/walk; mkdir -p logs/walk
-  "$PY" tools/run/walk.py "$2 quit" > "$L/route-$name.log" 2>&1; rc=$?; rm -rf "$L/$name"; cp -R logs/walk "$L/$name"
+  "$PY" tools/run/walk.py "$2" > "$L/route-$name.log" 2>&1; rc=$?; rm -rf "$L/$name"; cp -R logs/walk "$L/$name"
   grep -E "unknown|interpreted|goto ended|FAILED" "$L/route-$name.log" | cut -c1-200 | tail -6; [ $rc = 0 ] || exit $rc
 }
 LOAD="1500 START 200 START 300 CROSS 300 DOWN CROSS 500 CROSS 300 CROSS 600 CROSS 900 CROSS 1500 ram:loaded"
@@ -53,11 +53,11 @@ first)
   Z="$2"; K="$3"; [ -e "$K" ] && { echo "$K exists"; exit 2; }; rm -rf "$L"/open* "$L"/again*
   mkdir -p "$K" && unzip -q "$Z" -d "$K" && own_port || exit 1; K="$(cd "$K" && pwd)"
   open_kit open 1800 "$(setup_script open)" --disc "$CUE"
-  route new "$NEW"; stop; sleep 3
+  route new "$NEW quit"; stop; sleep 3
   C=""; for f in $(find "$K" -name card1.mcd); do saved "$f" && C="$f"; done
   [ -n "$C" ] || { echo "FAILED: no save on the card"; exit 1; }; echo "the save is in ${C#$K/}"
   open_kit again 120 "$(play again)"                            # no --disc: the choice must have been kept
-  route load "$LOAD"; stop
+  route load "$LOAD quit"; stop
   echo "KIT FIRST DONE: look at the pictures of logs/kit" ;;
 soak)                                           # PLAY in the launcher, the saved game, then soak.py
   K="$(cd "$2" && pwd)" && own_port || exit 1
@@ -68,5 +68,17 @@ soak)                                           # PLAY in the launcher, the save
   route soak "$LOAD"; rm -rf logs/shots; mkdir -p logs/shots
   "$PY" tools/run/soak.py "${3:-30}" > "$L/soak-run.log" 2>&1; rc=$?; rm -rf "$L/soak-shots"; cp -R logs/shots "$L/soak-shots"; stop
   tail -20 "$L/soak-run.log" | cut -c1-250; exit $rc ;;
+film)                                           # film <set up kit folder> <take folder>: PLAY, a new game to the first street, tools/run/film.py
+  K="$(cd "$2" && pwd)" && own_port || exit 1
+  # a player's build refuses to record its sound (rule C50): the take is made with a second build of the same installed kit, in the mode "quick"
+  if [ ! -x "$K/build-film/Grand_Theft_Auto_2" ]; then
+    ( cd "$K" && "$PY" psxrecomp/psxrecomp_cli.py rebuild --config game.toml --project-root . --build-dir build-film --exe-basename Grand_Theft_Auto_2 \
+        --no-pgo --cmake-extra=-DPSX_BUILD_MODE=quick ) > "$L/film-build.log" 2>&1 || { echo "FAILED: the film build"; tail -15 "$L/film-build.log" | cut -c1-200; exit 1; }
+  fi
+  for f in mods saves settings.toml input.ini keybinds.ini; do [ -e "$K/build-release/$f" ] && { rm -rf "$K/build-film/$f"; cp -R "$K/build-release/$f" "$K/build-film/"; }; done
+  [ -f "$K/build-film/game.toml" ] || cp "$K/build-release/game.toml" "$K/build-film/"
+  K="$K/build-film"; own_port || exit 1
+  KIT_ENV="PSX_X_DEBUG_PAUSE=1 PSX_INTERNAL_RESOLUTION=4x"; open_kit film 120 "$(play film)"
+  route film "$LOAD goto:43.5:34 goto:43.5:28.5 100"; "$PY" tools/run/film.py "$3" > "$L/film-run.log" 2>&1; rc=$?; stop; tail -8 "$L/film-run.log" | cut -c1-250; exit $rc ;;
 *) sed -n 2,7p "$0"; exit 2 ;;
 esac
