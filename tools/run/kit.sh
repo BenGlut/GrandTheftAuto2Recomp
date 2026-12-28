@@ -46,10 +46,10 @@ own_port() {                       # the setup starts the game again without our
   for f in "$K/game.toml" "$K/build-release/game.toml"; do [ -f "$f" ] && "$PY" - "$f" $PORT <<'PY'
 import re, sys
 p = sys.argv[1]; s = open(p).read()
-if not re.search(r'(?m)^debug_port\s*=', s):
-    s, n = re.subn(r'(?m)^\[runtime\][ \t]*$', '[runtime]\ndebug_port = %s' % sys.argv[2], s, count=1)
-    if not n: sys.exit('no [runtime] in ' + p)
-    open(p, 'w').write(s)
+s, n = re.subn(r'(?m)^debug_port[ \t]*=.*$', 'debug_port = %s' % sys.argv[2], s, count=1)
+if not n: s, n = re.subn(r'(?m)^\[runtime\][ \t]*$', '[runtime]\ndebug_port = %s' % sys.argv[2], s, count=1)
+if not n: sys.exit('no [runtime] in ' + p)
+open(p, 'w').write(s)
 PY
   done; return 0
 }
@@ -89,7 +89,7 @@ soak)                                           # PLAY in the launcher, the save
   "$PY" tools/run/soak.py "${3:-20}" > "$L/soak-run.log" 2>&1; rc=$?; rm -rf "$L/soak-shots"; cp -R logs/shots "$L/soak-shots"; stop
   tail -20 "$L/soak-run.log" | cut -c1-250; exit $rc ;;
 film)                                           # film <set up kit folder> <take folder>: PLAY, a new game to the first street, tools/run/film.py
-  K="$(cd "$2" && pwd)" && own_port || exit 1
+  K="$(cd "$2" && pwd)" || exit 1; export GTA2_PORT=4474; PORT=4474      # its own port: the long test may run beside (rule C88)
   # a player's build refuses to record its sound (rule C50): the take is made with a second build of the same installed kit, in the mode "quick"
   if [ ! -x "$K/build-film/Grand_Theft_Auto_2" ]; then
     ( cd "$K" && "$PY" psxrecomp/psxrecomp_cli.py rebuild --config game.toml --project-root . --build-dir build-film --exe-basename Grand_Theft_Auto_2 \
