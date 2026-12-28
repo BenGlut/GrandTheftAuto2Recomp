@@ -59,7 +59,7 @@ route() {                          # route <name> "<walk.py steps>": drive the r
   grep -E "unknown|interpreted|goto ended|FAILED" "$L/route-$name.log" | cut -c1-200 | tail -6; [ $rc = 0 ] || exit $rc
 }
 LOAD="1500 START 200 START 300 CROSS 300 DOWN CROSS 500 CROSS 300 CROSS 600 CROSS 900 CROSS 1500 ram:loaded"
-NEW="1500 START*6 200 START*6 300 CROSS*6 300 CROSS*6 200 CROSS*6 100 SQUARE*6 8 SQUARE*6 8 SQUARE*6 8 SQUARE*6 8 SQUARE*6 8 SQUARE*6 8 RIGHT*6 8 CROSS*6 8 DOWN*6 8 LEFT*6 8 CROSS*6 8 UP*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 CROSS*6 8 DOWN*6 8 DOWN*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 CROSS*6 8 UP*6 8 UP*6 8 CROSS*6 8 DOWN*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 CROSS*6 8 DOWN*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 CROSS*6 8 UP*6 8 UP*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 CROSS*6 8 CIRCLE*6 100 DOWN*6 10 DOWN*6 10 CROSS*6 1800 goto:40.25:35.2 goto:40.25:34.3 200 CIRCLE 1500 CROSS 300 CROSS 600 CROSS 900"
+NEW="1500 START*6 200 START*6 300 CROSS*6 300 CROSS*6 200 CROSS*6 100 SQUARE*6 8 SQUARE*6 8 SQUARE*6 8 SQUARE*6 8 SQUARE*6 8 SQUARE*6 8 RIGHT*6 8 CROSS*6 8 DOWN*6 8 LEFT*6 8 CROSS*6 8 UP*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 CROSS*6 8 DOWN*6 8 DOWN*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 CROSS*6 8 UP*6 8 UP*6 8 CROSS*6 8 DOWN*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 CROSS*6 8 DOWN*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 CROSS*6 8 UP*6 8 UP*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 CROSS*6 8 CIRCLE*6 100 DOWN*6 10 DOWN*6 10 CROSS*6 1800 goto:40.25:35.2 goto:40.25:34.3 400 CIRCLE*10 200 CIRCLE*10 1500 CROSS 300 CROSS 600 CROSS 900"
 saved() { head -c 8192 "$1" | grep -q BESLES-01404; }
 confirm_and_play() { echo "wait:120;shot:$L/$1-1.png;click:479,759;wait:600;shot:$L/$1-2.png;click:969,820;wait:54000"; }
 unzip_new() { [ -e "$K" ] && { echo "$K exists"; exit 2; }; mkdir -p "$K" && unzip -q "$Z" -d "$K" || exit 1; K="$(cd "$K" && pwd)"; own_port || exit 1; }
@@ -74,7 +74,12 @@ play_as_player() {                 # "Confirm BIOS and Disc", PLAY, a new game s
   echo "KIT FIRST DONE: look at the pictures of logs/kit"
 }
 case "$MODE" in
-first) Z="$2"; K="$3"; unzip_new; build_as_player; play_as_player ;;
+first) Z="$2"; K="$3"; unzip_new
+  # a first opening without a disc, for the pictures of what a player is asked (nothing is kept of it)
+  ( cd "$K" && env -i HOME="$HOME" USER="$USER" TERM=xterm TMPDIR="${TMPDIR:-/tmp}" $HIDE LNG_FORCE_USABLE_BOUNDS=1920x1080 SDL_AUDIO_DRIVER=dummy \
+      SDL_AUDIODRIVER=dummy LNG_SCRIPT="wait:120;click:323,548;wait:600;shot:$L/nodisc.png;quit" \
+      zsh -lc 'export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"; exec ./Grand_Theft_Auto_2' ) > "$L/nodisc.log" 2>&1
+  build_as_player; play_as_player ;;
 setup) Z="$2"; K="$3"; unzip_new; build_as_player; du -sh "$K"; echo "KIT SETUP DONE" ;;
 play)  K="$(cd "$2" && pwd)" || exit 1; play_as_player ;;
 soak)                                           # PLAY in the launcher, the saved game, then soak.py
