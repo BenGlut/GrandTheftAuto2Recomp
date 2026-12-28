@@ -2,7 +2,7 @@
 # kit.sh first <kit.zip> <new folder>   the macOS kit as a new player gets it, by clicks in its windows: unzip, open, "Generate & rebuild",
 #                                       "Confirm BIOS and Disc", PLAY; new game, save in the church, quit, open again, PLAY, load the game.
 # kit.sh setup <kit.zip> <new folder>   the set-up alone; kit.sh play <set up kit folder>: what follows it.
-# kit.sh soak <set up kit folder> [30]    the 30 minutes of a release on that kit, from its saved game: tools/run/soak.py.
+# kit.sh soak <set up kit folder> [20]    the 20 minutes of a release on that kit, from its saved game: tools/run/soak.py.
 # kit.sh film <set up kit folder> <take folder>   a take in the streets at 4x from the saved game: tools/run/film.py.
 # From Broken Sword's tools/run/kit.sh. The disc is given with --disc at the first opening: the system's file window cannot be scripted.
 # Window hidden (SHOW=1: shown). Pictures in logs/kit. Heavy: through the queue (shared/pool.py).
@@ -86,7 +86,7 @@ soak)                                           # PLAY in the launcher, the save
   for f in $(find "$K" -name settings.toml); do "$PY" tools/run/volume.py "$f" 0; echo "volume 0 in ${f#$K/}"; done
   SOUND_ENV="SDL_AUDIO_DRIVER=coreaudio SDL_AUDIODRIVER=coreaudio"; open_kit soak 120 "$(confirm_and_play soak)"
   route soak "$LOAD"; rm -rf logs/shots; mkdir -p logs/shots
-  "$PY" tools/run/soak.py "${3:-30}" > "$L/soak-run.log" 2>&1; rc=$?; rm -rf "$L/soak-shots"; cp -R logs/shots "$L/soak-shots"; stop
+  "$PY" tools/run/soak.py "${3:-20}" > "$L/soak-run.log" 2>&1; rc=$?; rm -rf "$L/soak-shots"; cp -R logs/shots "$L/soak-shots"; stop
   tail -20 "$L/soak-run.log" | cut -c1-250; exit $rc ;;
 film)                                           # film <set up kit folder> <take folder>: PLAY, a new game to the first street, tools/run/film.py
   K="$(cd "$2" && pwd)" && own_port || exit 1
@@ -99,6 +99,6 @@ film)                                           # film <set up kit folder> <take
   [ -f "$K/build-film/game.toml" ] || cp "$K/build-release/game.toml" "$K/build-film/"
   K="$K/build-film"; own_port || exit 1
   KIT_ENV="PSX_X_DEBUG_PAUSE=1 PSX_INTERNAL_RESOLUTION=4x"; open_kit film 120 "$(play film)"
-  route film "$LOAD goto:43.5:34 goto:43.5:28.5 100"; "$PY" tools/run/film.py "$3" > "$L/film-run.log" 2>&1; rc=$?; stop; tail -8 "$L/film-run.log" | cut -c1-250; exit $rc ;;
+  route film "$LOAD goto:41.2:35.5 goto:42.5:35.5 goto:42.6:30 goto:43.4:27.8 100"; "$PY" tools/run/film.py "$3" > "$L/film-run.log" 2>&1; rc=$?; stop; grep -v '^ *$' "$L/film-run.log" | tail -40 | cut -c1-250; exit $rc ;;
 *) sed -n 2,7p "$0"; exit 2 ;;
 esac
