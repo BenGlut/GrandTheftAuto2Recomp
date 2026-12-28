@@ -4,7 +4,8 @@ Steps: a number = wait that many frames; START, CROSS, DOWN, UP, LEFT, RIGHT, TR
 UP*200 = hold UP for 200 frames (CROSS+UP*200: both); wav:<name> = the last seconds of sound in logs/walk, and audio_stats;
 goto:<x>:<y> = walk the player on foot to that map point (blocks), turning by what the last step did; prints where it ended;
 ram:<name> = keep the 2 MB of memory in logs/ram/<name>.bin (stays on this computer, never in a commit);
-vram:<name> = the video memory in logs/ram/vram-<name>.bin; quit = end the game. Pictures in logs/walk."""
+vram:<name> = the video memory in logs/ram/vram-<name>.bin;
+hd = the HD texture counters; quit = end the game. Pictures in logs/walk."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dbg import call, frames, picture
@@ -35,6 +36,7 @@ for i, s in enumerate(sys.argv[1].split()):
                     v[o:o + 256] = b''.join(int(h[(r * 128 + c) * 4:(r * 128 + c) * 4 + 4], 16).to_bytes(2, 'little') for c in range(128))
         open(f'{W}/logs/ram/vram-{s[5:]}.bin', 'wb').write(v)
     elif s.startswith('goto:'): goto(*map(float, s.split(':')[1:]))
+    elif s == 'hd': print(call('hd_textures'), flush=True)          # what the HD pack has served so far
     elif s.startswith('wav:'): print(call('audio_wav', path=f'{W}/logs/walk/{s[4:]}.wav'), call('audio_stats'), flush=True)
     else:
         keys, _, hold = s.partition('*'); keys, _, p = keys.partition('@'); b = 0xFFFF

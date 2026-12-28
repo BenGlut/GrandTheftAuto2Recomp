@@ -44,6 +44,30 @@
   y 28.5). In a van the XA input is audible (714,506 more audible frames over 17 s of game, `underruns` 0). Not checked by ear.
 - Card: `saves-test/` on the machine that ran the game. Product code `BESLES-01404`.
 
+## Pictures (read 2026-12-28; the basis of `tools/assets/gta2_hdpack.py`)
+
+- The picture files are identical on the three discs (`*.STY`, loading screens, the 15 palettes and 74 pieces of
+  `FRONTEND.OVL`): one HD tool serves the three.
+- District file (`WIL/STE/BIL.STY`), from the end: 6 tile pages of 34816 bytes (64 x 256 words, 4 bits, 8 x 8 tiles of
+  32 x 32; the 16 colours of tile n at byte 32768 + 32 n), before them 298 palettes of 512 bytes, before them 8 sprite
+  pages of 61440 bytes (128 x 240 words). Every page is uploaded whole and unchanged (compared with video memory).
+- Sprite records: 2956 of 8 bytes `{u8 bytes wide, u8 h, u16 texels wide, u32 offset in the sprite pages}`, in seven
+  kinds whose counts are the first 7 u16 of the file (kind 0 cars and kind 6 damage pieces: 256 colours; the others 16).
+  Palette number of each record of kinds 0 to 5: a u16 table. Record table and palette table: WIL 0x1e78/0xd0c,
+  STE 0x1e68/0xcfc, BIL 0x1f90/0xe24.
+- Menu pictures: `FRONTEND.OVL`, records `{u32 0, u32 size, pixels}` of 256 colours; 52 background pieces of 112 x 128,
+  one palette per 4 pieces.
+- Loading screens and legal texts are 16-bit pictures copied straight into the picture memory: no textured draw.
+- Map (`*.GMP`, chunk `CMAP`): 256 x 256 u16 column offsets, columns `{u8 height, u8 offset, u16 block}`, then 12-byte
+  blocks (4 sides, lid, arrows, ground type: 1 = road). Tile numbers go up to 1023 while the pages hold 384: the
+  remap is not found, so the HD tool takes the roads by the tint of one plain road tile a district.
+
+## DualPass HD (waits for 0.2.0)
+
+The tool, the launcher switch and the notes of what was measured are on the local branch `hd-dualpass`. It needs the
+engine branch `hd-index8` (commit fe48cbcd of the local psxrecomp copy): a sprite page holds 16-colour sprites and
+256-colour cars and needs one index picture for each.
+
 ## Code
 
 - `SLES_014.04`: 0x80010000 to 0x80039800. It loads `frontend.ovl` and `game.ovl` (names at 0x80010000 and 0x80010010) at
