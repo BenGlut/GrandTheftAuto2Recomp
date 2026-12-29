@@ -19,7 +19,7 @@ moved or renamed the folder after installing it, unzip into a new one. Tried on 
 | Kit set up from the zip and a disc | yes: built in about 2 minutes on a Mac mini (M6) | not tested | not tested |
 | New game to the streets, save, load after a restart | yes, by script | not tested | not tested |
 | DualPass HD made by the launcher from that disc | yes: 2 to 3 minutes, every textured draw of the loaded scene replaced | not tested | not tested |
-| Update from 0.1.0: save and save state still load | SOAK_UPDATE | not tested | not tested |
-| 20 minutes on foot and in cars, no sound gap | yes: never under 49.7 of 50 frames a second | not tested | not tested |
+| Update from 0.1.0: save and save state still load | yes: both load, the memory card unchanged | not tested | not tested |
+| 20 minutes on foot and in cars, no sound gap | yes: never under 49.7 of 50 frames a second, no sound underrun | not tested | not tested |
 
 **No person has played it yet**: scripts did, on a Mac. The sound was measured, not judged by ear.

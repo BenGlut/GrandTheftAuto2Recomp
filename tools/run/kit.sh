@@ -4,7 +4,8 @@
 # kit.sh setup <kit.zip> <new folder>   the set-up alone; kit.sh play <set up kit folder>: what follows it.
 # kit.sh soak <set up kit folder> [20]    the 20 minutes of a release on that kit, from its saved game: tools/run/soak.py.
 # kit.sh hd <set up kit folder>: the launcher makes the HD pack, the saved game shows it.
-# kit.sh update <new kit.zip> <set up older kit folder>: the new zip over it, the save and a save state still load.
+# kit.sh update <new kit.zip> <set up older kit folder>: the new zip over it, the window asks for a rebuild.
+# kit.sh updbuild <that folder> <fresh set-up of the same zip> <y>: Generate & rebuild; same program, save and state load.
 # kit.sh film <set up kit folder> <take folder>   a take in the streets at 4x from the saved game: tools/run/film.py.
 # From Broken Sword's tools/run/kit.sh. The disc is given with --disc at the first opening: the system's file window cannot be scripted.
 # Window hidden (SHOW=1: shown). Pictures in logs/kit. Heavy: through the queue (shared/pool.py).
@@ -62,7 +63,20 @@ route() {                          # route <name> "<walk.py steps>": drive the r
 }
 LOAD="1500 START 200 START 300 CROSS 300 DOWN CROSS 500 CROSS 300 CROSS 600 CROSS 900 CROSS 1500 ram:loaded"
 NEW="1500 START*6 200 START*6 300 CROSS*6 300 CROSS*6 200 CROSS*6 100 SQUARE*6 8 SQUARE*6 8 SQUARE*6 8 SQUARE*6 8 SQUARE*6 8 SQUARE*6 8 RIGHT*6 8 CROSS*6 8 DOWN*6 8 LEFT*6 8 CROSS*6 8 UP*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 CROSS*6 8 DOWN*6 8 DOWN*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 CROSS*6 8 UP*6 8 UP*6 8 CROSS*6 8 DOWN*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 CROSS*6 8 DOWN*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 LEFT*6 8 CROSS*6 8 UP*6 8 UP*6 8 RIGHT*6 8 RIGHT*6 8 RIGHT*6 8 CROSS*6 8 CIRCLE*6 100 DOWN*6 10 DOWN*6 10 CROSS*6 1800 goto:40.25:35.2 goto:40.25:34.3 400 CIRCLE*10 200 CIRCLE*10 1500 CROSS 300 CROSS 600 CROSS 900"
+# the walk can stop a step short and the save window then opens under the last presses: answer it once more
+NEW="$NEW 600 CIRCLE*10 200 CIRCLE*10 1500 CROSS 300 CROSS 600 CROSS 900"
 saved() { head -c 8192 "$1" | grep -q BESLES-01404; }
+state() {                          # state save|load: the save state of slot 1, through the running game
+  "$PY" -c 'import sys, time; sys.path.insert(0, "tools/run"); from dbg import call
+r = call("savestate", op=sys.argv[1], slot=1); assert r.get("ok"), r
+for i in range(100):
+    time.sleep(.2); s = call("savestate_status")
+    if not s.get("pending"): break
+print("state", sys.argv[1], "ok" if s.get("last_ok") else s); sys.exit(0 if s.get("last_ok") else 1)' "$1"; }
+updated_play() {                   # after the update: PLAY, the saved game, then the save state made by the older version
+  open_kit updnew 120 "$(play updnew)"; route updnew "$LOAD"; state load || exit 1; sleep 3; "$PY" tools/run/walk.py "300" > "$L/route-updstate.log" 2>&1
+  rm -rf "$L/updstate"; cp -R logs/walk "$L/updstate"; stop; echo "KIT UPDATE DONE"
+}
 confirm_and_play() { echo "wait:120;shot:$L/$1-1.png;click:479,759;wait:600;shot:$L/$1-2.png;click:969,820;wait:54000"; }
 unzip_new() { [ -e "$K" ] && { echo "$K exists"; exit 2; }; mkdir -p "$K" && unzip -q "$Z" -d "$K" || exit 1; K="$(cd "$K" && pwd)"; own_port || exit 1; }
 play_as_player() {                 # "Confirm BIOS and Disc", PLAY, a new game saved in the church; quit; open again, PLAY, load the game
@@ -104,20 +118,27 @@ hd)                                             # hd <set up kit folder>: the HD
   route hd "$LOAD"
   "$PY" -c 'import sys; sys.path.insert(0, "tools/run"); from dbg import call; r = call("hd_textures"); print({k: r.get(k) for k in ("replacements", "active", "draw_queries", "matched_draws", "applied_draws")}); sys.exit(0 if r.get("applied_draws") else 1)'; rc=$?; stop; exit $rc ;;
 update)                                         # update <new kit.zip> <folder set up from the older kit, with its save>: a state is saved, the new
-  Z="$2"; K="$(cd "$3" && pwd)" || exit 1; own_port || exit 1; rm -rf "$L"/upd*     # zip goes over it, Generate & rebuild, the save and the state load
-  state() { "$PY" -c 'import sys, time; sys.path.insert(0, "tools/run"); from dbg import call
-r = call("savestate", op=sys.argv[1], slot=1); assert r.get("ok"), r
-for i in range(100):
-    time.sleep(.2); s = call("savestate_status")
-    if not s.get("pending"): break
-print("state", sys.argv[1], "ok" if s.get("last_ok") else s); sys.exit(0 if s.get("last_ok") else 1)' "$1"; }
+  Z="$2"; K="$(cd "$3" && pwd)" || exit 1; own_port || exit 1; rm -rf "$L"/upd*     # zip goes over it, the root program is opened and its window shot
   open_kit updold 120 "$(play updold)"; route updold "$LOAD"; state save || exit 1; stop; sleep 3
   cards() { find "$K" -name card1.mcd -exec md5 -q {} + | sort | tr '\n' ' '; }; before="$(cards)"
-  unzip -oq "$Z" -d "$K" || exit 1; own_port || exit 1; build_as_player; own_port || exit 1
-  [ "$(cards)" = "$before" ] && echo "memory cards unchanged by the update" || { echo "FAILED: the cards changed: $before -> $(cards)"; exit 1; }
+  echo "$before" > "$L/upd-cards.txt"; unzip -oq "$Z" -d "$K" || exit 1
+  ( cd "$K" && env -i HOME="$HOME" USER="$USER" TERM=xterm TMPDIR="${TMPDIR:-/tmp}" $HIDE LNG_FORCE_USABLE_BOUNDS=1920x1080 SDL_AUDIO_DRIVER=dummy \
+      SDL_AUDIODRIVER=dummy LNG_SCRIPT="wait:300;shot:$L/upd-window.png;quit" \
+      zsh -lc 'export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"; exec ./Grand_Theft_Auto_2 --disc "$1"' kit "$CUE" ) > "$L/upd-window.log" 2>&1
+  grep "codegen_setup:" "$L/upd-window.log" || { echo "FAILED: the new kit did not ask for a rebuild"; exit 1; }
+  echo "KIT UPDATE OPENED" ;;
+updbuild)                                       # updbuild <that folder> <fresh set-up of the same zip> <y of Generate & rebuild in upd-window.png>
+  K="$(cd "$2" && pwd)" && F="$(cd "$3" && pwd)" || exit 1; own_port || exit 1
+  setup_script() { echo "wait:120;shot:$L/upd1.png;click:366,$Y;wait:600;shot:$L/upd2.png;wait:54000"; }; Y="$4"
+  build_as_player; own_port || exit 1
+  cards() { find "$K" -name card1.mcd -exec md5 -q {} + | sort | tr '\n' ' '; }
+  [ "$(cards)" = "$(cat "$L/upd-cards.txt")" ] && echo "memory cards unchanged by the update" || { echo "FAILED: the cards changed"; exit 1; }
+  program() { e="$1/build-release/Grand_Theft_Auto_2"; echo "$(size -m "$e" | awk '/__text/ {print $3; exit}') $(nm -j "$e" | sort | shasum | cut -c1-12) $("$1/build-release/overlay_toolchain/psxrecomp-game" --codegen-hash 2>/dev/null | tail -1)"; }
+  echo "updated: $(program "$K")"; echo "fresh:   $(program "$F")"
+  [ "$(program "$K")" = "$(program "$F")" ] || { echo "FAILED: not the program of a fresh set-up"; exit 1; }
   echo "version of the folder: $(cat "$K/VERSION")"
-  open_kit updnew 120 "$(play updnew)"; route updnew "$LOAD"; state load || exit 1; sleep 3; "$PY" tools/run/walk.py "300" > "$L/route-updstate.log" 2>&1; rm -rf "$L/updstate"; cp -R logs/walk "$L/updstate"; stop
-  echo "KIT UPDATE DONE" ;;
+  updated_play ;;
+updload) K="$(cd "$2" && pwd)" && own_port || exit 1; updated_play ;;    # the end of updbuild alone
 film)                                           # film <set up kit folder> <take folder>: PLAY, a new game to the first street, tools/run/film.py
   K="$(cd "$2" && pwd)" || exit 1; export GTA2_PORT=4498; PORT=4498      # its own port (rule C88); other games' tests stop whatever listens on theirs
   # a player's build refuses to record its sound (rule C50): the take is made with a second build of the same installed kit, in the mode "quick"
