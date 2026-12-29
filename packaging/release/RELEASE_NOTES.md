@@ -1,4 +1,4 @@
-Grand Theft Auto 2 (PlayStation, European disc SLES-01404) as a native program.
+Grand Theft Auto 2 Recompiled 0.2.0 (PlayStation, European disc SLES-01404), a native program.
 New in this version: **DualPass HD textures**, made on your computer from your own disc. Early work.
 
 **You need your own disc**, as a `.cue` file with its `.bin` file. **No BIOS file is needed**: the free OpenBIOS is in the kit. No game code,
