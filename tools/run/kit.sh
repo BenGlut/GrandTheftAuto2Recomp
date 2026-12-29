@@ -149,7 +149,7 @@ film)                                           # film <set up kit folder> <take
   for f in mods saves settings.toml input.ini keybinds.ini; do [ -e "$K/build-release/$f" ] && { rm -rf "$K/build-film/$f"; cp -R "$K/build-release/$f" "$K/build-film/"; }; done
   [ -f "$K/build-film/game.toml" ] || cp "$K/build-release/game.toml" "$K/build-film/"
   K="$K/build-film"; own_port || exit 1
-  KIT_ENV="PSX_X_DEBUG_PAUSE=1 PSX_INTERNAL_RESOLUTION=4x"; open_kit film 120 "$(play film)"
+  KIT_ENV="PSX_X_DEBUG_PAUSE=1 PSX_INTERNAL_RESOLUTION=4x"; open_kit film 600 "$(play film)"   # this folder makes its HD pack first
   route film "$LOAD"; "$PY" tools/run/film.py "$3" > "$L/film-run.log" 2>&1; rc=$?; stop; grep -v '^ *$' "$L/film-run.log" | tail -40 | cut -c1-250; exit $rc ;;
 music)                                          # the menu's music recorded by the film's build (after "film"), to compare with the disc's
   K="$(cd "$2" && pwd)/build-film" || exit 1; export GTA2_PORT=4497; PORT=4497; own_port || exit 1

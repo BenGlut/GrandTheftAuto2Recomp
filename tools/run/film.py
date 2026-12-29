@@ -12,7 +12,7 @@ from car import get_in
 W = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 if len(sys.argv) < 2: sys.exit(__doc__)
 OUT = os.path.abspath(sys.argv[1]); TOTAL = int(sys.argv[2]) if len(sys.argv) > 2 else 1200         # about 50 pictures a second: 24 s
-for d in ('frames', 'original'): shutil.rmtree(f'{OUT}/{d}', ignore_errors=True); os.makedirs(f'{OUT}/{d}')
+for d in ('frames', 'original', 'before'): shutil.rmtree(f'{OUT}/{d}', ignore_errors=True); os.makedirs(f'{OUT}/{d}')
 FFMPEG = shutil.which('ffmpeg') or '/opt/homebrew/bin/ffmpeg'
 def keep(folder, first, n):
     """the pictures as they are kept: JPG 1440 x 1080; the PNG ones, ten times as heavy, go at once (a mini's disk is small)"""
@@ -127,6 +127,9 @@ play(None)                                   # the first load of a run of the pr
 hd = call('hd_textures'); with_hd = bool(hd.get('replacements') and hd.get('active'))
 play('frames'); at_end = where(); after = call('hd_textures')
 if apart(at_end, end) > 0.3: fail(f'the replay does not repeat the drive: it ends at {at_end}, the chosen drive at {end}')
+if os.environ.get('GTA2_BEFORE'):   # the same drive with the sprites cut to whole dots, as before 0.3.0, to set side by side
+    os.makedirs(f'{OUT}/before'); call('mod_cmd', name='sprite_precision', args='0'); play('before'); call('mod_cmd', name='sprite_precision', args='1')
+    if apart(at_end, where()) > 0.05: fail('the drive with the whole dots differs')
 a, b = play(None)
 r = call('audio_wav', path=f'{OUT}/sound.wav', tap=0, start=str(a), count=str(b - a))
 if not r.get('ok'): fail(f'no sound: {r}')
