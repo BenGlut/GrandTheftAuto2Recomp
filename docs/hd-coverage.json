@@ -1,107 +1,107 @@
 {
- "version": "0.2.0",
+ "version": "0.3.0",
  "where": "build-release on a Mac (Apple M6), OpenGL, 4x internal resolution, the pack made from the European disc with passes 1 and 2",
  "counter": "applied_draws",
  "scenes": {
   "en: boot to the language choice": [
-   17172,
-   17172
+   17118,
+   17118
   ],
   "en: language choice to main menu": [
-   63022,
-   63022
+   68412,
+   68412
   ],
   "en: menus to the name entry": [
-   134462,
-   134462
+   138234,
+   138234
   ],
   "en: name entry to the district": [
-   351118,
-   351118
+   352198,
+   352198
   ],
   "en: walk in the district": [
-   924219,
-   924219
+   1383724,
+   1383724
   ],
   "fr: boot to the language choice": [
-   17172,
-   17172
+   17118,
+   17118
   ],
   "fr: language choice to main menu": [
-   29728,
-   30378
+   29782,
+   30432
   ],
   "fr: menus to the name entry": [
-   112368,
-   112370
+   112450,
+   112454
   ],
   "fr: name entry to the district": [
-   344648,
-   344648
+   345726,
+   345726
   ],
   "fr: walk in the district": [
-   822126,
-   822126
+   855414,
+   855414
   ],
   "de: boot to the language choice": [
-   17226,
-   17226
+   17118,
+   17118
   ],
   "de: language choice to main menu": [
    33456,
    34106
   ],
   "de: menus to the name entry": [
-   101758,
-   101760
+   102026,
+   102028
   ],
   "de: name entry to the district": [
-   326790,
-   326790
+   327616,
+   327616
   ],
   "de: walk in the district": [
-   845630,
-   845630
+   923615,
+   923615
   ],
   "es: boot to the language choice": [
-   17172,
-   17172
+   17118,
+   17118
   ],
   "es: language choice to main menu": [
    35180,
    35180
   ],
   "es: menus to the name entry": [
-   106176,
-   106630
+   105516,
+   105970
   ],
   "es: name entry to the district": [
-   328114,
-   328510
+   328252,
+   328648
   ],
   "es: walk in the district": [
-   1192595,
-   1192595
+   1307221,
+   1307221
   ],
   "it: boot to the language choice": [
-   17172,
-   17172
+   17118,
+   17118
   ],
   "it: language choice to main menu": [
-   37500,
-   38150
+   37554,
+   38204
   ],
   "it: menus to the name entry": [
-   104916,
-   104918
+   105060,
+   105062
   ],
   "it: name entry to the district": [
-   328626,
-   328626
+   329332,
+   329332
   ],
   "it: walk in the district": [
-   959707,
-   959707
+   1301494,
+   1301494
   ]
  },
  "files": {
@@ -115,9 +115,9 @@
   "ENDSTUFF.PAK: packed data that the tool does not decode; no measured scene draws from it (the end of the game was not reached)"
  ],
  "passes": {
-  "both": 5616,
-  "first_only": 505,
+  "both": 9835,
+  "first_only": 2044,
   "original": 12,
-  "why": "505 drawings keep pass 1: the cars and their damage pieces (256-colour pages), the road surfaces, and the tiles that pass 2 moves further from the original (measured tile by tile)"
+  "why": "2044 drawings keep pass 1: the tiles (386) and squares of the cars (1658) that pass 2 moves further from the original, measured one by one"
  }
 }

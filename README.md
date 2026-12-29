@@ -156,8 +156,8 @@ cards, save states, settings and HD textures stay. If you moved or renamed the f
 
 In the launcher open **Mods** and turn on **DualPass HD textures (from your disc)**. Choose OpenGL and an internal resolution of 4x or more,
 then **PLAY**. The pack is made once on your computer from your own disc: each picture is enlarged 4 times by a clean-up pass, then redrawn by an
-AI (Real-ESRGAN, 52 MB downloaded once; it needs a graphics card with Vulkan or Metal). It takes about 2 minutes on a Mac mini (M6). The cars,
-the road surfaces and the tiles that the AI changes too much keep the first pass. The full-screen loading and legal pictures and the films stay as
+AI (Real-ESRGAN, 52 MB downloaded once; it needs a graphics card with Vulkan or Metal). It takes about 3 and a half minutes on a Mac mini (M6). The cars
+and the roads get both passes too; where the AI takes a tile or a piece of a car too far from the original, the first pass stays. The full-screen loading and legal pictures and the films stay as
 on the disc. Nothing drawn by the game's authors is in the kit or in this repository.
 
 ## Controls

@@ -2,6 +2,12 @@
 
 Newest first. Versions follow `0.MINOR.PATCH`: MINOR for something new for the player, PATCH for corrections only.
 
+## 0.3.0 (2026-12-29)
+
+- DualPass HD: the cars, their damaged parts and the roads now get the AI's second pass too, where it stays close to the original. The pack is
+  made again at the first start with the HD textures on, which takes about 3 and a half minutes on a Mac mini M6.
+- Newer engine.
+
 ## 0.2.0 (2026-12-29)
 
 - DualPass HD textures, made on your computer from your own disc: the streets, the people, the cars, the letters and the menus. Off until you
