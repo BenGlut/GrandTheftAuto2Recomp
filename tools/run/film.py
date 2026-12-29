@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
-"""film.py <folder>: film a scene of the streets with the pad: every guest picture (frames/f0000.png and up), the game's sound (sound.wav),
-take.txt. The game is running, stands by the road of the first district and was started with PSX_X_DEBUG_PAUSE=1 (tools/run/kit.sh film).
-The inputs are the SCENE below, so they are the same twice: a save state is taken, the scene is played picture by picture, the state is loaded again
-and the scene is played at a stretch for the sound. PSX_INTERNAL_RESOLUTION=4x gives pictures at four times the console's size."""
+"""film.py <folder> [pictures]: film a drive in the streets with the pad: every guest picture (frames/f0000.png and up), the game's sound
+(sound.wav), take.txt, and with HD textures on the same drive with the original textures (original/f0000.png and up). The game is running, stands
+by the road of the first district and was started with PSX_X_DEBUG_PAUSE=1 (tools/run/kit.sh film). The player gets into a car (car.py); the
+drive is then chosen half a second at a time, by trying a few inputs from a save state and keeping the one that goes furthest, and those inputs
+are played again from the first save state, picture by picture for each set of textures and once at a stretch for the sound.
+PSX_INTERNAL_RESOLUTION=4x gives pictures at four times the console's size."""
 import math, os, sys, time
 from dbg import call, picture
-from goto import goto, where
+from goto import where
+from car import get_in
 W = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 if len(sys.argv) < 2: sys.exit(__doc__)
-OUT = os.path.abspath(sys.argv[1]); os.makedirs(f'{OUT}/frames', exist_ok=True); 
-# (pictures, buttons held): TO_ROAD is played before the take; then the script gets into a car, and SCENE is filmed; 50 pictures a second
-CROSSROADS = (43.4, 27.8)                      # north-east of the church: cars wait there
-TO_CROSSROADS = [(41.2, 35.5), (42.5, 35.5), (42.6, 30.0), CROSSROADS]
-SCENE = [(100, 'CROSS'), (20, 'CROSS+LEFT'), (130, 'CROSS'), (20, 'CROSS+RIGHT'), (170, 'CROSS'), (25, 'CROSS+LEFT'), (120, 'CROSS'),
-         (25, 'CROSS+RIGHT'), (150, 'CROSS'), (40, 'SQUARE'), (20, 'CROSS+LEFT'), (150, 'CROSS'), (20, 'CROSS+RIGHT'), (110, 'CROSS'),
-         (200, 'CROSS'), (25, 'CROSS+LEFT'), (175, 'CROSS'), (25, 'CROSS+RIGHT'), (80, 'CROSS')]      # 1605 pictures: 32 s
+OUT = os.path.abspath(sys.argv[1]); TOTAL = int(sys.argv[2]) if len(sys.argv) > 2 else 1620         # 50 pictures a second: 32 s
+for d in ('frames', 'original'): os.makedirs(f'{OUT}/{d}', exist_ok=True)
 BIT = dict(UP=4, RIGHT=5, DOWN=6, LEFT=7, TRIANGLE=12, CIRCLE=13, CROSS=14, SQUARE=15)
 def pad(keys):
     b = 0xFFFF
@@ -22,7 +20,6 @@ def pad(keys):
     return dict(port=1, buttons=hex(b), connected=1)
 def hold(keys, n): call('set_input', **pad(keys)); step(n); call('set_input', **pad(''))
 
-DRIVING = 0.8                                 # blocks in 40 pictures: a walker covers 0.3 to 0.5
 def fail(why): sys.exit('FAILED: ' + why)
 def step(n):
     while n > 0:
@@ -31,8 +28,9 @@ def step(n):
 def shot(path):
     if os.path.exists(path): os.remove(path)
     if not call('screenshot_hires', path=path).get('ok'): fail('no picture')
-def state(op):
-    r = call('savestate', op=op, slot=4)
+def state(op, slot=4):
+    call('set_input', **pad(''))                          # the frames a state takes are played with nothing held
+    r = call('savestate', op=op, slot=slot)
     if not r.get('ok'): fail(f'savestate {op}: {r}')
     for _ in range(100):
         step(2); s = call('savestate_status')              # a state is written or read at a VBlank
@@ -41,57 +39,96 @@ def state(op):
             return
     fail(f'savestate {op} never done')
 
-def plan():
-    """picture number -> the calls made before it is played"""
-    events, at = {}, 0
-    for n, keys in SCENE: events.setdefault(at, []).append(('set_input', pad(keys))); at += n
-    return events, at
 def apart(a, b): return math.hypot(b[0] - a[0], b[1] - a[1])
-def get_in():
-    """Stands where the walk ended, a crossroads where cars stop, and presses TRIANGLE until the player moves: that is getting into a car. Then
-    a short drive must go further than a walker would."""
-    for i in range(150):
-        a = where(); hold('TRIANGLE', 6); step(45); b = where()
-        if apart(a, b) < 0.15: continue
-        step(60); b = where(); hold('CROSS', 40); c = where()
-        print(f'try {i}: TRIANGLE moved {apart(a, b):.2f}, then {apart(b, c):.2f} blocks in 40 pictures, at {c}', flush=True)
-        if apart(b, c) > DRIVING: hold('SQUARE', 40); step(50); return True
-    print(f'no car in 150 tries, at {where()}', flush=True)
-    return False
-def play(pictures):
-    """The scene from its save state; returns the sound samples of its first and after its last picture."""
-    state('load'); a = call('audio_wav', path=f'{OUT}/one.wav', tap=0, start=-1, count=1)['tap_total']
-    marks = sorted(set(events) | {total})
-    at = 0
+DECIDE, AHEAD = 30, 75                                       # pictures between two choices, pictures looked ahead
+# (name, [(pictures, buttons)], cost): the cost in blocks keeps the car straight where turning gains little
+CHOICES = [('straight', [(AHEAD, 'CROSS')], 0), ('left', [(10, 'CROSS+LEFT'), (AHEAD - 10, 'CROSS')], 0.3),
+           ('right', [(10, 'CROSS+RIGHT'), (AHEAD - 10, 'CROSS')], 0.3), ('hard left', [(DECIDE, 'CROSS+LEFT'), (AHEAD - DECIDE, 'CROSS')], 0.6),
+           ('hard right', [(DECIDE, 'CROSS+RIGHT'), (AHEAD - DECIDE, 'CROSS')], 0.6)]
+BACK = [('back left', [(DECIDE, 'SQUARE+LEFT'), (AHEAD - DECIDE, 'CROSS')], 0), ('back right', [(DECIDE, 'SQUARE+RIGHT'), (AHEAD - DECIDE, 'CROSS')], 0)]
+def run(parts, pictures):
+    """Plays the first <pictures> of the parts; returns the way the player went, in blocks."""
+    way, last = 0, where()
+    for n, keys in parts:
+        n = min(n, pictures)
+        if not n: break
+        call('set_input', **pad(keys))
+        while n:
+            k = min(n, 15); step(k); n -= k; pictures -= k; now = where(); way += apart(last, now); last = now
+    return way
+def calibrate():
+    """How many pictures with nothing held a save and a load of a state add to a drive: the number for which one stretch ends where the same
+    stretch with a save and a load in its middle ends."""
+    def stretch(middle):
+        state('load'); run([(40, 'CROSS')], 40); middle(); run([(60, 'CROSS+LEFT')], 60); return where()
+    def saved(): state('save', 6); state('load', 6)
+    def held(n): call('set_input', **pad('')); n and step(n)
+    state('load'); want = stretch(saved)
+    near = sorted((apart(want, stretch(lambda: held(g))), g) for g in range(5))
+    print(f'a save and a load count for {near[0][1]} pictures (off by {near[0][0]:.4f} blocks; next {near[1][1]}: {near[1][0]:.4f})', flush=True)
+    return near[0][1]
+def drive(total):
+    """Chooses the inputs of the whole drive from save state 4; returns [(picture, buttons)] and where the player ends."""
+    events, at, names = [], 0, []
+    gap = calibrate(); state('load')
     while at < total:
-        for cmd, kw in events.get(at, []):
-            r = call(cmd, **kw)
-            if not r.get('ok'): fail(f'{cmd}: {r}')
-        if pictures: step(1); shot(f'{OUT}/frames/f{at:04d}.png'); at += 1
+        state('save', 6)
+        def tried(choices):
+            out = []
+            for name, parts, cost in choices:
+                state('load', 6); start = where(); way = run(parts, AHEAD); out.append((apart(start, where()) + 0.3 * way - cost, name, parts))
+            return out
+        scores = tried(CHOICES)
+        if max(scores)[0] < 1.5: scores += tried(BACK)                     # stuck against something: try backing out
+        score, name, parts = max(scores)
+        state('load', 6); events.append((at, '')); at += gap; n = max(0, min(DECIDE, total - at)); pos = 0
+        for length, keys in parts:
+            if pos >= n: break
+            events.append((at + pos, keys)); pos += length
+        run(parts, n); at += n; names.append(name)
+        if len(names) % 10 == 0: print(f'{at} pictures chosen, at {where()}, last: {names[-10:]}', flush=True)
+    call('set_input', **pad(''))
+    return events, where()
+def play(pictures):
+    """The drive from its save state, pictures kept in <pictures> (a folder name) if one is given; returns the sound samples at both ends."""
+    state('load'); a = call('audio_wav', path=f'{OUT}/one.wav', tap=0, start=-1, count=1)['tap_total']
+    marks = sorted(set(events) | {TOTAL})
+    at = 0
+    while at < TOTAL:
+        if at in events:
+            r = call('set_input', **pad(events[at]))
+            if not r.get('ok'): fail(f'set_input: {r}')
+        if pictures: step(1); shot(f'{OUT}/{pictures}/f{at:04d}.png'); at += 1
         else: nxt = next(m for m in marks if m > at); step(nxt - at); at = nxt
     b = call('audio_wav', path=f'{OUT}/one.wav', tap=0, start=-1, count=1)['tap_total']
     return a, b
 
-events, total = plan()
-for attempt in range(4):                          # walking by the player's position: a wall can stop one attempt, not every one
-    for point in TO_CROSSROADS: goto(*point)
-    if apart(where(), CROSSROADS) < 1: break
+if not get_in(): fail('no car')
 r = call('pause')
 if not r.get('ok'): fail(f'{r} (PSX_X_DEBUG_PAUSE=1 is missing)')
-print('in a car' if get_in() else 'NO CAR: the take is on foot', flush=True)
 state('save')
-play(False)                                  # the first load of a run of the program does not replay the same (seen on Spyro)
-play(True)
-a, b = play(False)
+chosen, end = drive(TOTAL); events = dict(chosen)          # of two choices at the same picture, the later one
+play(None)                                   # the first load of a run of the program does not replay the same (seen on Spyro)
+hd = call('hd_textures'); with_hd = bool(hd.get('replacements') and hd.get('active'))
+play('frames'); at_end = where(); after = call('hd_textures')
+a, b = play(None)
 r = call('audio_wav', path=f'{OUT}/sound.wav', tap=0, start=str(a), count=str(b - a))
 if not r.get('ok'): fail(f'no sound: {r}')
 os.remove(f'{OUT}/one.wav')
+second = 'no second set: the HD textures are off'
+if with_hd:
+    q, ap = after['draw_queries'] - hd['draw_queries'], after['applied_draws'] - hd['applied_draws']
+    r = call('hd_textures', replacements=0)
+    if not r.get('ok') or r.get('replacements'): fail(f'HD textures stay on: {r}')
+    play('original'); other = where()
+    if apart(at_end, other) > 0.05: fail(f'the two drives differ: {at_end} and {other}')
+    second = f'original/f0000.png to f{TOTAL - 1:04d}.png, the same inputs from the same save state; frames/ has the HD textures (at least {ap} draws of {q} replaced over the take and its sound run)'
 miss = call('dispatch_stats').get('miss_total')
-open(f'{OUT}/take.txt', 'w').write(f'''Grand Theft Auto 2 (European disc, SLES-01404), the macOS kit set up on this computer: the streets of the first district
-pictures: frames/f0000.png to f{total - 1:04d}.png, {total}, every guest picture, 50 a second, internal resolution 4x of the console's lines
+open(f'{OUT}/take.txt', 'w').write(f'''Grand Theft Auto 2 (European disc, SLES-01404), the macOS kit set up on this computer: a drive in the first district
+pictures: frames/f0000.png to f{TOTAL - 1:04d}.png, {TOTAL}, every guest picture, 50 a second, internal resolution 4x of the console's lines
+original textures: {second}
 sound: sound.wav, 44100 Hz stereo, {b - a} samples, the same inputs played again from the same save state
-how it was played: by a script, not a person
+how it was played: by a script, not a person; the car ends at ({at_end[0]:.2f}, {at_end[1]:.2f}), chosen drive ended at ({end[0]:.2f}, {end[1]:.2f})
 unknown dispatches: {miss}
 ''')
-if miss != 0: fail('code was called that nobody translated')
-print('FILM OK', total, 'pictures', (b - a) / 44100, 's of sound')
+print(open(f'{OUT}/take.txt').read())

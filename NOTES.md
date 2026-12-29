@@ -55,6 +55,9 @@
   kinds whose counts are the first 7 u16 of the file (kind 0 cars and kind 6 damage pieces: 256 colours; the others 16).
   Palette number of each record of kinds 0 to 5: a u16 table. Record table and palette table: WIL 0x1e78/0xd0c,
   STE 0x1e68/0xcfc, BIL 0x1f90/0xe24.
+- Since 0.2.0 the HD tool reads the menu program's own table (`menu_table`): after the records `{u32 0, u32 size, bytes}` (from offset 8) come
+  `{u32 count, u32 0}`, `count` entries of 16 bytes (width, height, palette number at +8, 256 colours at +9) and the palettes (512 bytes each).
+  248 drawings on each of the three discs.
 - Menu pictures: `FRONTEND.OVL`, records `{u32 0, u32 size, pixels}` of 256 colours; 52 background pieces of 112 x 128,
   one palette per 4 pieces.
 - Loading screens and legal texts are 16-bit pictures copied straight into the picture memory: no textured draw.
@@ -115,3 +118,10 @@ python3 -I "<notes>/shared/pool.py" build <this folder> gta2-build1 'tools/run/g
   the 20 minutes); it was not compared, and nobody listened to it.
 - The take of the README is on foot: the traffic is not the same from one take to the next, and the script did not get the player into a car
   in eight takes. The 20-minute test did drive (a van).
+
+## 0.2.0 (2026-12-29)
+
+- Pictures, built program, Mac mini (M6): textured draws with an HD picture 97.9 to 100 % in the five languages (`tools/run/hd_cover.sh`,
+  figures in `docs/hd-coverage.json`). Left as on the disc: the 12 full-screen TIM pictures, the films, `ENDSTUFF.PAK`.
+- Getting into a car by script (`tools/run/car.py`): walk to the crossroads, find the moving objects from three memory pictures, go to the
+  nearest, press Triangle once, hold Cross: in a car the second 60 pictures go further than 0.65 blocks.

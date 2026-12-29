@@ -80,14 +80,18 @@ state = "By script: never under 49.7 of 50 frames a second, no sound underrun"
 area = "The other districts, the missions, the American and French discs"
 state = "Not tested"
 
+[[status]]
+area = "DualPass HD textures, five languages"
+state = "Counted in the running game on macOS: 97.9 to 100 % of textured draws"
+
 [[known_issues]]
 text = "No person has played it yet; the sound was not judged by ear."
 
 [hd]
-method = "none"
-switch = ""
-command = ""
-ai_pass = false
-time = ""
-size = ""
-needs = []
+method = "switch"
+switch = "DualPass HD textures (from your disc)"
+command = "python3 tools/assets/gta2_hdpack.py \"path/to/your disc.cue\" --out build-release/mods/texture-packs/SLES-01404-dualpass --ai"
+ai_pass = true
+time = "about 2 minutes on a Mac mini (M6), once, download not counted"
+size = "about 65 MB"
+needs = ["OpenGL", "a graphics card with Vulkan or Metal for the second pass"]

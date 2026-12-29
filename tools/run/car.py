@@ -13,7 +13,7 @@ def apart(a, b): return math.hypot(a[0] - b[0], a[1] - b[1])
 def hold(bit, n, after=0):
     put(1, 0xFFFF & ~(1 << bit)); frames(n); put(1, 0xFFFF)
     if after: frames(after)
-TRIANGLE, CROSS, SQUARE = 12, 14, 15
+TRIANGLE, CROSS, SQUARE, LEFT, RIGHT = 12, 14, 15, 7, 5
 STREET = [(41.2, 35.5), (42.5, 35.5), (42.6, 30.0), (43.4, 27.8)]      # from the church's save point to a crossroads with traffic
 def ram(): return bytes.fromhex(call('read_ram', addr='0x80000000', len=0x200000)['hex'])
 def step(n):
@@ -56,7 +56,11 @@ def press_for_car(n):
         if apart(a, b) > 0.15 and driving(): return True
     return False
 def get_in(rounds=25):
-    for point in STREET + STREET: goto(*point)          # the first round ends against the church; the second goes round it
+    for turn in range(8):                              # the church is in the way: the walk goes round it on a second or later try
+        for point in STREET: goto(*point)
+        if apart(where(), STREET[-1]) < 1.5: break
+        hold(RIGHT if turn % 2 else LEFT, 7 + 6 * turn); hold(SQUARE, 12, 12)       # another heading for the next try
+    print(f'street: at {where()} after {turn + 1} tries', flush=True)
     picture(f'{W}/logs/walk/street.png')
     for r in range(rounds):
         found = moving()
