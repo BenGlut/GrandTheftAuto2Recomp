@@ -127,7 +127,8 @@ miss = call('dispatch_stats').get('miss_total')
 open(f'{OUT}/take.txt', 'w').write(f'''Grand Theft Auto 2 (European disc, SLES-01404), the macOS kit set up on this computer: a drive in the first district
 pictures: frames/f0000.png to f{TOTAL - 1:04d}.png, {TOTAL}, every guest picture, 50 a second, internal resolution 4x of the console's lines
 original textures: {second}
-sound: sound.wav, 44100 Hz stereo, {b - a} samples, the same inputs played again from the same save state
+sound: sound.wav, 44100 Hz stereo, {b - a} samples ({(b - a) / 44100:.2f} s: with it, play the pictures at {TOTAL * 44100 / (b - a):.3f} a second, the
+console's own rate), the same inputs played again from the same save state
 how it was played: by a script, not a person; the car ends at ({at_end[0]:.2f}, {at_end[1]:.2f}), chosen drive ended at ({end[0]:.2f}, {end[1]:.2f})
 unknown dispatches: {miss}
 ''')

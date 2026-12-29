@@ -125,3 +125,5 @@ python3 -I "<notes>/shared/pool.py" build <this folder> gta2-build1 'tools/run/g
   figures in `docs/hd-coverage.json`). Left as on the disc: the 12 full-screen TIM pictures, the films, `ENDSTUFF.PAK`.
 - Getting into a car by script (`tools/run/car.py`): walk to the crossroads, find the moving objects from three memory pictures, go to the
   nearest, press Triangle once, hold Cross: in a car the second 60 pictures go further than 0.65 blocks.
+- Sprites of a page lie over one another, each with its own palette: where they do, the HD index picture keeps to the entries around
+  (`keep_local`), else a dashboard icon got magenta dots.

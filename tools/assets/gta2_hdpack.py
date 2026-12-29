@@ -416,7 +416,8 @@ def district(data, name, arts, sheets):
                 pal = colours_at(data, palettes + 512 * number, 16)
                 arts.append(d.Art(w, h, bytes(cut_out(nibbles, 512, x, y, w, h)), pal, follow=1, more=(False, 4)))
         # The cars and their damage pieces: the game reads the same page with 256 colours, in a second picture.
-        sheets[crc] = dict(w=128, h=240, data=upload, put={}, index=(0, places), finish=functools.partial(car_page, upload, paints))
+        sheets[crc] = dict(w=128, h=240, data=upload, put={}, index=(0, places),
+                           finish=functools.partial(sprite_page, upload, paints, shared(places)))
     tiles, ref = [], None
     for page in range(TILE_PAGES):
         data_at = size - (TILE_PAGES - page) * TILE_BYTES
@@ -535,11 +536,55 @@ def paint_of(upload, paints):
     return chosen
 
 
+def shared(places):
+    """the texels of a page that two drawings or more cover"""
+    once, twice = set(), set()
+    for x, y, w, h in places:
+        here = {(c, r) for r in range(y, y + h) for c in range(x, x + w)}
+        twice |= once & here
+        once |= here
+    return sorted(twice)
+
+
+def keep_local(upload, texels, written):
+    """Sprites lie over one another in a page, each with its own palette: where they do, the drawing on top must not give
+    a dot an entry that the other one's palette holds for another colour (magenta dots in an icon of the dashboard).
+    There, a dot keeps to the entries of the texels around it; else it takes its own texel's."""
+    with open(written, 'rb') as f:
+        data = f.read()
+    w, h = struct.unpack_from('>II', data, 16)
+    at, packed = 8, b''
+    while at < len(data):
+        size, kind = struct.unpack_from('>I4s', data, at)
+        if kind == b'IDAT':
+            packed += data[at + 8:at + 8 + size]
+        at += 12 + size
+    raw = bytearray(zlib.decompress(packed))
+    line = w * 4 + 1
+    rgba = bytearray(b''.join(raw[y * line + 1:(y + 1) * line] for y in range(h)))
+    px = bytes(v for b in upload for v in (b & 15, b >> 4))
+    across, down = w // SCALE, h // SCALE
+    for x, y in texels:
+        near = {px[r * across + c] for r in range(max(y - 1, 0), min(y + 2, down)) for c in range(max(x - 1, 0), min(x + 2, across))}
+        own = px[y * across + x]
+        for j in range(SCALE):
+            a = ((y * SCALE + j) * w + x * SCALE) * 4
+            for i in range(a, a + SCALE * 4, 4):
+                if rgba[i] not in near:
+                    rgba[i] = own
+    d.png(written, w, h, bytes(rgba))
+
+
+def sprite_page(upload, paints, texels, written):
+    """the last step of a sprite page's index picture"""
+    if written.endswith('-index.png'):
+        keep_local(upload, texels, written)
+        car_page(upload, paints, written)
+
+
 def car_page(upload, paints, written):
     """The 256-colour index picture of a sprite page (pass 1 only), written beside the 16-colour one: the cars keep it,
-    a damaged car is drawn from the same page. written: a picture of this sheet that dualpass.py has just written."""
-    if not written.endswith('-index.png'):
-        return
+    a damaged car is drawn from the same page. written: the 16-colour index picture that dualpass.py has just written."""
     path = written[:-4] + '8.png'
     wide, row = bytearray(256 * SCALE * 240 * SCALE), 256 * SCALE
     for (left, top), n in paint_of(upload, paints).items():      # each square is smoothed with a margin around it

@@ -3,6 +3,7 @@
 #                                       "Confirm BIOS and Disc", PLAY; new game, save in the church, quit, open again, PLAY, load the game.
 # kit.sh setup <kit.zip> <new folder>   the set-up alone; kit.sh play <set up kit folder>: what follows it.
 # kit.sh soak <set up kit folder> [20]    the 20 minutes of a release on that kit, from its saved game: tools/run/soak.py.
+# kit.sh hd <set up kit folder>: the launcher makes the HD pack, the saved game shows it.
 # kit.sh film <set up kit folder> <take folder>   a take in the streets at 4x from the saved game: tools/run/film.py.
 # From Broken Sword's tools/run/kit.sh. The disc is given with --disc at the first opening: the system's file window cannot be scripted.
 # Window hidden (SHOW=1: shown). Pictures in logs/kit. Heavy: through the queue (shared/pool.py).
@@ -93,8 +94,16 @@ soak)                                           # PLAY in the launcher, the save
   route soak "$LOAD"; rm -rf logs/shots; mkdir -p logs/shots
   "$PY" tools/run/soak.py "${3:-20}" > "$L/soak-run.log" 2>&1; rc=$?; rm -rf "$L/soak-shots"; cp -R logs/shots "$L/soak-shots"; stop
   tail -20 "$L/soak-run.log" | cut -c1-250; exit $rc ;;
+hd)                                             # hd <set up kit folder>: the HD switch on (what the Mods page writes), PLAY: the pack is made
+  K="$(cd "$2" && pwd)" || exit 1; own_port || exit 1; rm -rf "$L"/hd*     # by the launcher, the saved game loaded, the HD pictures counted
+  printf 'format_version = 2\n\n[[package]]\nid = "gta2.hd-textures"\nversion = "1.0.0"\n\n[[feature]]\npackage_id = "gta2.hd-textures"\nid = "hd-textures"\nenabled = true\n' > "$K/build-release/mods/state.toml"
+  rm -rf "$K/build-release/mods/texture-packs"     # "play" waits for the pack; a click and a wait would end before it
+  t=$(date +%s); open_kit hd 900 "wait:120;shot:$L/hd-1.png;play;wait:54000"; echo "from PLAY to the game, pack made: $(( $(date +%s) - t )) s"
+  cat "$K/build-release/mods/texture-packs/SLES-01404-dualpass/status.txt" 2>/dev/null | head -5
+  route hd "$LOAD"
+  "$PY" -c 'import sys; sys.path.insert(0, "tools/run"); from dbg import call; r = call("hd_textures"); print({k: r.get(k) for k in ("replacements", "active", "draw_queries", "matched_draws", "applied_draws")}); sys.exit(0 if r.get("applied_draws") else 1)'; rc=$?; stop; exit $rc ;;
 film)                                           # film <set up kit folder> <take folder>: PLAY, a new game to the first street, tools/run/film.py
-  K="$(cd "$2" && pwd)" || exit 1; export GTA2_PORT=4474; PORT=4474      # its own port: the long test may run beside (rule C88)
+  K="$(cd "$2" && pwd)" || exit 1; export GTA2_PORT=4498; PORT=4498      # its own port (rule C88); other games' tests stop whatever listens on theirs
   # a player's build refuses to record its sound (rule C50): the take is made with a second build of the same installed kit, in the mode "quick"
   if [ ! -x "$K/build-film/Grand_Theft_Auto_2" ]; then
     ( cd "$K" && "$PY" psxrecomp/psxrecomp_cli.py rebuild --config game.toml --project-root . --build-dir build-film --exe-basename Grand_Theft_Auto_2 \
@@ -106,7 +115,7 @@ film)                                           # film <set up kit folder> <take
   KIT_ENV="PSX_X_DEBUG_PAUSE=1 PSX_INTERNAL_RESOLUTION=4x"; open_kit film 120 "$(play film)"
   route film "$LOAD"; "$PY" tools/run/film.py "$3" > "$L/film-run.log" 2>&1; rc=$?; stop; grep -v '^ *$' "$L/film-run.log" | tail -40 | cut -c1-250; exit $rc ;;
 music)                                          # the menu's music recorded by the film's build (after "film"), to compare with the disc's
-  K="$(cd "$2" && pwd)/build-film" || exit 1; export GTA2_PORT=4474; PORT=4474; own_port || exit 1
+  K="$(cd "$2" && pwd)/build-film" || exit 1; export GTA2_PORT=4497; PORT=4497; own_port || exit 1
   open_kit music 120 "$(play music)"; route music "1500 START 200 START 300 CROSS 300 1500 wav:menu"; stop; ls -l "$L/music/menu.wav" ;;
 *) sed -n 2,7p "$0"; exit 2 ;;
 esac
