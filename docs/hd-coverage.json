@@ -1,0 +1,123 @@
+{
+ "version": "0.2.0",
+ "where": "build-release on a Mac (Apple M6), OpenGL, 4x internal resolution, the pack made from the European disc with passes 1 and 2",
+ "counter": "applied_draws",
+ "scenes": {
+  "en: boot to the language choice": [
+   17172,
+   17172
+  ],
+  "en: language choice to main menu": [
+   63022,
+   63022
+  ],
+  "en: menus to the name entry": [
+   134462,
+   134462
+  ],
+  "en: name entry to the district": [
+   351118,
+   351118
+  ],
+  "en: walk in the district": [
+   924219,
+   924219
+  ],
+  "fr: boot to the language choice": [
+   17172,
+   17172
+  ],
+  "fr: language choice to main menu": [
+   29728,
+   30378
+  ],
+  "fr: menus to the name entry": [
+   112368,
+   112370
+  ],
+  "fr: name entry to the district": [
+   344648,
+   344648
+  ],
+  "fr: walk in the district": [
+   822126,
+   822126
+  ],
+  "de: boot to the language choice": [
+   17226,
+   17226
+  ],
+  "de: language choice to main menu": [
+   33456,
+   34106
+  ],
+  "de: menus to the name entry": [
+   101758,
+   101760
+  ],
+  "de: name entry to the district": [
+   326790,
+   326790
+  ],
+  "de: walk in the district": [
+   845630,
+   845630
+  ],
+  "es: boot to the language choice": [
+   17172,
+   17172
+  ],
+  "es: language choice to main menu": [
+   35180,
+   35180
+  ],
+  "es: menus to the name entry": [
+   106176,
+   106630
+  ],
+  "es: name entry to the district": [
+   328114,
+   328510
+  ],
+  "es: walk in the district": [
+   1192595,
+   1192595
+  ],
+  "it: boot to the language choice": [
+   17172,
+   17172
+  ],
+  "it: language choice to main menu": [
+   37500,
+   38150
+  ],
+  "it: menus to the name entry": [
+   104916,
+   104918
+  ],
+  "it: name entry to the district": [
+   328626,
+   328626
+  ],
+  "it: walk in the district": [
+   959707,
+   959707
+  ]
+ },
+ "files": {
+  "looked_at": 140,
+  "with_pictures": 16,
+  "read_by_the_tool": 4
+ },
+ "left_out": [
+  "IMAGE0.TIM to IMAGE9.TIM, COPYEUR.TIM, GAMECOM.TIM, WARNING.TIM (12 full-screen loading and legal pictures): copied into the picture memory, no texture is drawn",
+  "INTRO.SXA: the introduction film",
+  "ENDSTUFF.PAK: packed data that the tool does not decode; no measured scene draws from it (the end of the game was not reached)"
+ ],
+ "passes": {
+  "both": 5616,
+  "first_only": 505,
+  "original": 12,
+  "why": "505 drawings keep pass 1: the cars and their damage pieces (256-colour pages), the road surfaces, and the tiles that pass 2 moves further from the original (measured tile by tile)"
+ }
+}

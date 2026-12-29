@@ -10,7 +10,7 @@ textures (from your disc)" in its Mods page (OpenGL); this is the command line v
 Python 3.9 or newer, standard library only. Keep the pack on your machine: it is made from the game's artwork.
 
 Each district file (WIL.STY, STE.STY, BIL.STY) holds 8 pages of sprites and 6 pages of 64 tiles, uploaded whole; the
-front end program holds the menu pictures in pieces. Every sprite, tile and piece is enlarged 4 times on its own, so
+front end program holds the menu pictures in pieces, with a table of their sizes and palettes. Every sprite, tile and piece is enlarged 4 times on its own, so
 nothing bleeds between neighbours. Tiles and sprite pages are stored as palette indices (one image a page, named after
 the CRC-32 of the page): they follow every palette the game uses with them (clothes, car paints, shadows, fades). A sprite
 page is read with 16 colours (<crc>-index.png) and, for the cars and their damage pieces, with 256 (<crc>-index8.png,
@@ -31,7 +31,7 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dualpass as d
 
-VERSION = 1                                              # raise it when the pictures change: the launcher then makes the pack again
+VERSION = 2                                              # raise it when the pictures change: the launcher then makes the pack again
 SCALE = 4
 PACK_DIR = 'gta2-texture-replacements'
 BOOT = {'SLES_014.04': 'SLES-01404', 'SLES_024.53': 'SLES-02453', 'SLUS_007.89': 'SLUS-00789'}
@@ -42,6 +42,7 @@ AWAY = (float(os.environ.get('GTA2_HD_AWAY', '1.0')), float(os.environ.get('GTA2
 
 PAINTS = (218, 254)                                       # the palettes the game repaints cars with
 BLOCK = 16                                                # texels: the square for which one car palette is chosen
+ICON_BYTES = 1344                                        # the menu's small icons, 48 x 28
 # A district file: size, palette-number table of the sprites, sprite records, a plain road tile.
 CITIES = {'WIL.STY': (890428, 0xd0c, 0x1e78, 130), 'STE.STY': (890316, 0xcfc, 0x1e68, 289),
           'BIL.STY': (890708, 0xe24, 0x1f90, 306)}
@@ -49,12 +50,6 @@ CITIES = {'WIL.STY': (890428, 0xd0c, 0x1e78, 130), 'STE.STY': (890316, 0xcfc, 0x
 # 1 to 5 = people, objects, effects, letters (16 colours), 6 = car damage pieces (256 colours).
 SPRITE_KINDS = 7
 PAGE_BYTES, SPRITE_PAGES, TILE_PAGES, TILE_PAGE, TILE_BYTES, PALETTES = 61440, 8, 6, 32768, 34816, 152576
-# Menu pictures in FRONTEND.OVL: {0, size} then size bytes of 256-colour pixels; size -> (width in 16 bit words, height).
-PIECES = {14336: (56, 128), 4608: (48, 48), 4416: (46, 48), 1344: (28, 24), 1200: (20, 30), 1612: (26, 31), 448: (14, 16)}
-FIRST_PALETTE = 0x609d8f12                               # CRC-32 of the first of the 15 menu palettes
-BIG_GROUP, SMALL_PALETTE, TINY_PALETTES = 4, 14, (824568, 824584)     # backgrounds take a palette per 4 pieces
-
-
 # ---------------------------------------------------------------- disc
 
 class Disc:
@@ -233,10 +228,11 @@ def undither(px, w, h, colours, reach=3.6):
 
 def smooth(px, w, h, colours, scale, texels=None):
     """Interpolates the colours, then goes back to the palette: to a colour found around the texel or, with 16 colours,
-    to another palette entry when that one is clearly closer (the artist's own colour ramps)."""
+    to another entry that the drawing uses when that one is clearly closer (the artist's own colour ramps). Never to an
+    entry it does not use: the game draws the same picture with other palettes too, and there it may be any colour."""
     weights = taps(scale)
     rgb = [(v & 31, v >> 5 & 31, v >> 10 & 31, 1.0 if v else 0.0) for v in colours]
-    others = [i for i, v in enumerate(colours) if v] if len(colours) <= 16 else []
+    others = [i for i in sorted(set(px)) if colours[i]] if len(colours) <= 16 else []
     clear = colours.index(0) if 0 in colours else 0
     texels = texels or [rgb[v] for v in px]
     rows = []
@@ -447,42 +443,54 @@ def district(data, name, arts, sheets):
         mark_roads(tiles, [ref])
 
 
-def menus(data, arts, sheets):
-    first = next((at for at in range(0, len(data) - 15 * 512, 4) if zlib.crc32(data[at:at + 512]) == FIRST_PALETTE), None)
-    if first is None:
+def menu_table(data):
+    """FRONTEND.OVL: a word, the menu pictures one after the other ({0, size} then size bytes of palette numbers), their count,
+    16 bytes for each (width, height, then at 8 its palette and at 9 whether it has 256 colours), the count of palettes, the
+    palettes of 256 colours. -> [(picture bytes, width, height, palette number, 256 colours)], where the palettes start"""
+    at, found = 8, []
+    while at + 8 <= len(data):
+        zero, size = struct.unpack_from('<II', data, at)
+        if zero or not size or at + 8 + size > len(data):
+            break
+        found.append(data[at + 8:at + 8 + size])
+        at += 8 + size
+        at += -at % 4
+    if not found or struct.unpack_from('<II', data, at) != (len(found), 0):
+        raise ValueError('The menu pictures of this disc were not found.')
+    table = at + 8
+    palettes = table + 16 * len(found) + 4
+    if struct.unpack_from('<I', data, palettes - 4)[0] > 64:
         raise ValueError('The menu palettes of this disc were not found.')
-    records = []
-    for size in PIECES:
-        head, at = struct.pack('<II', 0, size), 0
-        while True:
-            at = data.find(head, at)
-            if at < 0:
-                break
-            at += 8
-            if at + size <= len(data):
-                records.append((at, size))
-    records.sort()
-    big = 0
-    for at, size in records:
-        w, h = PIECES[size]
-        if size == 14336:
-            numbers, big = [big // BIG_GROUP], big + 1
-        else:
-            numbers = [SMALL_PALETTE]
-        upload = data[at:at + size]
+    out = []
+    for i, upload in enumerate(found):
+        w, h, number, wide = (data[table + 16 * i + k] for k in (0, 1, 8, 9))
+        out.append((upload, w, h, number, bool(wide)))
+    return out, palettes
+
+
+def menus(data, arts, sheets):
+    pictures, palettes = menu_table(data)
+    for upload, w, h, number, wide in pictures:
+        # A line of four dots is a mark of the program, not a picture.
+        if w < 4 or h < 4 or len(upload) != (w * h if wide else w * h // 2):
+            continue
+        mode, words = (1, w // 2) if wide else (0, w // 4)
+        px = upload if wide else bytes(v for b in upload for v in (b & 15, b >> 4))
+        pal = colours_at(data, palettes + 512 * number, 256 if wide else 16)
         crc = zlib.crc32(upload)
-        if crc in sheets:
-            continue
-        if size == 1344:
-            # The small icons have short palettes of their own: an index picture follows whichever it is.
-            pal = colours_at(data, first + TINY_PALETTES[0] - 815368, 256)
-            a = d.Art(2 * w, h, upload, pal, follow=1, more=(False, 8))
-            sheets[crc] = dict(w=w, h=h, data=upload, put={}, index=(1, {(0, 0, 2 * w, h): len(arts)}))
-            arts.append(a)
-            continue
-        pal = colours_at(data, first + 512 * numbers[0], 256)
-        a = d.Art(2 * w, h, upload, pal, more=(False, 8))
-        sheets[crc] = dict(w=w, h=h, data=upload, put={(1, pal): {(0, 0, 2 * w, h): len(arts)}}, index=None)
+        sheet = sheets.get(crc)
+        if sheet and (sheet['index'] or (mode, pal) in sheet['put']):
+            continue                                             # the same picture again, in the same colours
+        a = d.Art(w, h, px, pal, more=(False, 8))
+        if not sheet:
+            sheet = sheets[crc] = dict(w=words, h=h, data=upload, put={}, index=None)
+            if len(upload) == ICON_BYTES:
+                # The small icons have short palettes of their own: an index picture follows whichever it is.
+                a.follow = 1
+                sheet['index'] = (mode, {(0, 0, w, h): len(arts)})
+                arts.append(a)
+                continue
+        sheet['put'][mode, pal] = {(0, 0, w, h): len(arts)}
         arts.append(a)
 
 
