@@ -133,3 +133,4 @@ A line `{1: a, 2: b}[DISC]` gives the address in each edition of the table above
   - 89: - Code runs named in `aot/overlays.json`: front end 0x80125ED0..0x80136B68 (the file is mostly data), game 0x8003937C..0x80106A78
   - 92: start. `InitHeap(0x80039364, ...)` wrote a block header at 0x80039368, over the second constructor (the list at 0x80039360
   - 93: holds 0x8001260C, 0x80012AE8, 0x80015684). The console writes one zero at the base. Repaired by two `[[recompiler.patch]]`
+  - 136: computes the four corners of a car, person or object in 18.14 fixed point (0x8004B0D0, then 0x80087438, 0x80087B8C, 0x80087F20) and cuts them

@@ -129,3 +129,14 @@ python3 -I "<notes>/shared/pool.py" build <this folder> gta2-build1 'tools/run/g
   (`keep_local`), else a dashboard icon got magenta dots.
 - Dithering (rule C92, 2026-12-29): off, on and fine give the same picture at 4x with HD in the church and in a street (only the walkers
   differ, they move between the shots); the default stays.
+
+## 0.3.0 (2026-12-29)
+
+- Sprites changed size (owner's report: the car "has two sizes"): the game projects no vertex with the GTE (0 entries in the GTE ring); the CPU
+  computes the four corners of a car, person or object in 18.14 fixed point (0x8004B0D0, then 0x80087438, 0x80087B8C, 0x80087F20) and cuts them
+  to whole dots, each side for itself. `sprite_precision.c` keeps the fraction for the renderer only (PGXP shadow of the packet's vertex words);
+  guest memory, collisions and save states are as before. The same drive filmed with and without it (`GTA2_BEFORE=1 tools/run/kit.sh film`):
+  on the straight stretch the taxi was 16.0 then 17.8 dots wide every 16 pictures, now 16.9 to 17.3 (HD on); only sprites differ, not the
+  ground. `mod_cmd sprite_precision 0` turns it off for comparisons.
+- The HD pack of this version was made again at every start during the trials: the launcher expected pictures of version 2, the tool wrote 3.
+  CMakeLists.txt now reads the number from the tool, and `kit.sh hd` starts the game a second time.
