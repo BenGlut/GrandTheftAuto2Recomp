@@ -9,6 +9,7 @@ if [ -n "$3" ]; then
   printf 'format_version = 2\n\n[[package]]\nid = "gta2.hd-textures"\nversion = "1.0.0"\n\n[[feature]]\npackage_id = "gta2.hd-textures"\nid = "hd-textures"\nenabled = true\n' > "$ST"
 fi
 RES=4x tools/run/run.sh build-release tools/run/walk.py "$2 quit"; RC=$?
+rm -rf "work/hd/dumps/$1"; [ -d "$DIR/dumps" ] && { mkdir -p work/hd/dumps; cp -R "$DIR/dumps" "work/hd/dumps/$1"; }
 rm -rf "work/hd/shots/$1"; mkdir -p work/hd/shots; cp -R logs/walk "work/hd/shots/$1"
 grep -i "hd-textures\|hd texture" logs/game.log | head -20
 exit $RC

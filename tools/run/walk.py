@@ -5,7 +5,8 @@ UP*200 = hold UP for 200 frames (CROSS+UP*200: both); wav:<name> = the last seco
 goto:<x>:<y> = walk the player on foot to that map point (blocks), turning by what the last step did; prints where it ended;
 ram:<name> = keep the 2 MB of memory in logs/ram/<name>.bin (stays on this computer, never in a commit);
 vram:<name> = the video memory in logs/ram/vram-<name>.bin;
-hd = the HD texture counters; quit = end the game. Pictures in logs/walk."""
+hd = the HD texture counters; dump = keep the textures drawn from here on;
+uploads = the textures now in video memory that the HD pack has no picture for; quit = end the game. Pictures in logs/walk."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dbg import call, frames, picture
@@ -37,6 +38,15 @@ for i, s in enumerate(sys.argv[1].split()):
         open(f'{W}/logs/ram/vram-{s[5:]}.bin', 'wb').write(v)
     elif s.startswith('goto:'): goto(*map(float, s.split(':')[1:]))
     elif s == 'hd': print(call('hd_textures'), flush=True)          # what the HD pack has served so far
+    elif s == 'dump': call('hd_textures', dump=1)          # from here on the pack folder keeps what was drawn (game data)
+    elif s == 'uploads':          # every 14th dot of the video memory: an upload smaller than that may go unseen
+        seen = {}
+        for y in range(7, 512, 14):
+            for x in range(7, 1024, 14):
+                for u in call('hd_uploads', x=x, y=y).get('uploads', []): seen[u['serial']] = u
+        miss = [u for u in seen.values() if not u['in_pack']]
+        print(f'uploads {i}: {len(seen)} seen, {len(miss)} not in the pack', flush=True)
+        for u in sorted(miss, key=lambda u: u['serial']): print('  MISS', u['hash'], u['w'], u['h'], 'at', *u['rect'][:2], flush=True)
     elif s.startswith('wav:'): print(call('audio_wav', path=f'{W}/logs/walk/{s[4:]}.wav'), call('audio_stats'), flush=True)
     else:
         keys, _, hold = s.partition('*'); keys, _, p = keys.partition('@'); b = 0xFFFF
