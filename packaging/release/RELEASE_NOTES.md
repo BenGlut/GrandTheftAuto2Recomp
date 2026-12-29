@@ -4,6 +4,10 @@ New in this version: **DualPass HD textures**, made on your computer from your o
 **You need your own disc**, as a `.cue` file with its `.bin` file. **No BIOS file is needed**: the free OpenBIOS is in the kit. No game code,
 picture, sound or BIOS of Sony is in it.
 
+**Updating from 0.1.0:** close the game, unzip the new kit over the same folder, open **Grand_Theft_Auto_2** and click
+**Generate & rebuild** again. It compiles the whole game again (some minutes); memory cards, save states and settings stay. If you
+moved or renamed the folder after installing it, unzip into a new one. Tried on macOS only.
+
 1. Download the kit of your system and unzip it. `README.md` lists the build tools to install first (Windows: none).
 2. Open **Grand_Theft_Auto_2**, click **Check tools** if asked, choose your `.cue`, click **Generate & rebuild**,
    then **Confirm BIOS and Disc** and **PLAY**.
@@ -14,6 +18,8 @@ picture, sound or BIOS of Sony is in it.
 |---|---|---|---|
 | Kit set up from the zip and a disc | yes: built in about 2 minutes on a Mac mini (M6) | not tested | not tested |
 | New game to the streets, save, load after a restart | yes, by script | not tested | not tested |
+| DualPass HD made by the launcher from that disc | yes: 2 to 3 minutes, every textured draw of the loaded scene replaced | not tested | not tested |
+| Update from 0.1.0: save and save state still load | SOAK_UPDATE | not tested | not tested |
 | 20 minutes on foot and in cars, no sound gap | yes: never under 49.7 of 50 frames a second | not tested | not tested |
 
 **No person has played it yet**: scripts did, on a Mac. The sound was measured, not judged by ear.

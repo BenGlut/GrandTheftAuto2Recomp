@@ -7,6 +7,7 @@ Newest first. Versions follow `0.MINOR.PATCH`: MINOR for something new for the p
 - DualPass HD textures, made on your computer from your own disc: the streets, the people, the cars, the letters and the menus. Off until you
   turn it on in the launcher's Mods page. It needs OpenGL.
 - The loading screens, the legal texts and the films stay as they are on the disc.
+- A new kit unzipped over an older folder now asks for Generate & rebuild; the older game would have started without a word.
 
 ## 0.1.0
 

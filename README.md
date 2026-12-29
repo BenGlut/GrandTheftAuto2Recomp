@@ -26,10 +26,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/readme/hero.webp" alt="On foot through the streets of the first district, the city seen from above" width="760">
+  <img src="docs/readme/hero.webp" alt="At the wheel of a taxi through the streets of the first district, with the HD textures" width="760">
 </p>
 
-<p align="center"><sub>Recorded from this port.</sub></p>
+<p align="center"><sub>Recorded from this port, HD textures on.</sub></p>
 
 <div align="center">
 
@@ -63,7 +63,7 @@ on its box. The French (SLES-02453) and American (SLUS-00789) discs are not supp
 
 | | | |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/street.jpg" alt="On foot at a crossroads where cars wait"> | <img src="docs/screenshots/train.jpg" alt="The elevated train crosses above the street"> | <img src="docs/screenshots/drive.jpg" alt="A van just taken, its name on the screen"> |
+| <img src="docs/screenshots/street.jpg" alt="On foot at a crossroads where cars wait"> | <img src="docs/screenshots/train.jpg" alt="The elevated train crosses above the street"> | <img src="docs/screenshots/drive.jpg" alt="At the wheel of a taxi, with the HD textures"> |
 | <img src="docs/screenshots/language.jpg" alt="The five flags of the language screen"> | <img src="docs/screenshots/menu.jpg" alt="The main menu"> | <img src="docs/screenshots/save.jpg" alt="The slots of the memory card, one holding a saved game"> |
 
 <p align="center"><sub>Pictures from this port.</sub></p>
@@ -145,6 +145,10 @@ settings in the setup window. Keep a copy of them before you change version.
 > ```bash
 > xattr -dr com.apple.quarantine ~/Documents/GTA2
 > ```
+
+**To update:** close the game, unzip the new kit over the same folder and replace the files, then open **`Grand_Theft_Auto_2`**: the
+window names the version it found. Click **Generate & rebuild** again; it compiles the whole game again (some minutes). Your memory
+cards, save states, settings and HD textures stay. If you moved or renamed the folder after installing it, unzip into a new one.
 
 ## HD textures
 

@@ -4,6 +4,7 @@
 # kit.sh setup <kit.zip> <new folder>   the set-up alone; kit.sh play <set up kit folder>: what follows it.
 # kit.sh soak <set up kit folder> [20]    the 20 minutes of a release on that kit, from its saved game: tools/run/soak.py.
 # kit.sh hd <set up kit folder>: the launcher makes the HD pack, the saved game shows it.
+# kit.sh update <new kit.zip> <set up older kit folder>: the new zip over it, the save and a save state still load.
 # kit.sh film <set up kit folder> <take folder>   a take in the streets at 4x from the saved game: tools/run/film.py.
 # From Broken Sword's tools/run/kit.sh. The disc is given with --disc at the first opening: the system's file window cannot be scripted.
 # Window hidden (SHOW=1: shown). Pictures in logs/kit. Heavy: through the queue (shared/pool.py).
@@ -102,6 +103,21 @@ hd)                                             # hd <set up kit folder>: the HD
   cat "$K/build-release/mods/texture-packs/SLES-01404-dualpass/status.txt" 2>/dev/null | head -5
   route hd "$LOAD"
   "$PY" -c 'import sys; sys.path.insert(0, "tools/run"); from dbg import call; r = call("hd_textures"); print({k: r.get(k) for k in ("replacements", "active", "draw_queries", "matched_draws", "applied_draws")}); sys.exit(0 if r.get("applied_draws") else 1)'; rc=$?; stop; exit $rc ;;
+update)                                         # update <new kit.zip> <folder set up from the older kit, with its save>: a state is saved, the new
+  Z="$2"; K="$(cd "$3" && pwd)" || exit 1; own_port || exit 1; rm -rf "$L"/upd*     # zip goes over it, Generate & rebuild, the save and the state load
+  state() { "$PY" -c 'import sys, time; sys.path.insert(0, "tools/run"); from dbg import call
+r = call("savestate", op=sys.argv[1], slot=1); assert r.get("ok"), r
+for i in range(100):
+    time.sleep(.2); s = call("savestate_status")
+    if not s.get("pending"): break
+print("state", sys.argv[1], "ok" if s.get("last_ok") else s); sys.exit(0 if s.get("last_ok") else 1)' "$1"; }
+  open_kit updold 120 "$(play updold)"; route updold "$LOAD"; state save || exit 1; stop; sleep 3
+  cards() { find "$K" -name card1.mcd -exec md5 -q {} + | sort | tr '\n' ' '; }; before="$(cards)"
+  unzip -oq "$Z" -d "$K" || exit 1; own_port || exit 1; build_as_player; own_port || exit 1
+  [ "$(cards)" = "$before" ] && echo "memory cards unchanged by the update" || { echo "FAILED: the cards changed: $before -> $(cards)"; exit 1; }
+  echo "version of the folder: $(cat "$K/VERSION")"
+  open_kit updnew 120 "$(play updnew)"; route updnew "$LOAD"; state load || exit 1; sleep 3; "$PY" tools/run/walk.py "300" > "$L/route-updstate.log" 2>&1; rm -rf "$L/updstate"; cp -R logs/walk "$L/updstate"; stop
+  echo "KIT UPDATE DONE" ;;
 film)                                           # film <set up kit folder> <take folder>: PLAY, a new game to the first street, tools/run/film.py
   K="$(cd "$2" && pwd)" || exit 1; export GTA2_PORT=4498; PORT=4498      # its own port (rule C88); other games' tests stop whatever listens on theirs
   # a player's build refuses to record its sound (rule C50): the take is made with a second build of the same installed kit, in the mode "quick"
