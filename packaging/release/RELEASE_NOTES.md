@@ -1,5 +1,6 @@
 Grand Theft Auto 2 Recompiled 0.3.0 (PlayStation, European disc SLES-01404), a native program.
-New in this version: **the cars and the roads in DualPass HD** too (both passes), and a newer engine. Early work.
+New in this version: **cars no longer change size as they drive** (the width jumped from one moment to the next, with or without HD
+textures), **the cars and the roads in DualPass HD** too (both passes), and a newer engine. Early work.
 
 **You need your own disc**, as a `.cue` file with its `.bin` file. **No BIOS file is needed**: the free OpenBIOS is in the kit. No game code,
 picture, sound or BIOS of Sony is in it.

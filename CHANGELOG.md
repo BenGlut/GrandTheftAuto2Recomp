@@ -4,6 +4,8 @@ Newest first. Versions follow `0.MINOR.PATCH`: MINOR for something new for the p
 
 ## 0.3.0 (2026-12-29)
 
+- Cars, people and objects no longer change size as they move. The game computes their corners with fractions of a dot and then cuts them
+  off; the picture now keeps the fractions (at 4x the cars jumped by up to 8 pixels in width).
 - DualPass HD: the cars, their damaged parts and the roads now get the AI's second pass too, where it stays close to the original. The pack is
   made again at the first start with the HD textures on, which takes about 3 and a half minutes on a Mac mini M6.
 - Newer engine.
