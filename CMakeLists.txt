@@ -60,8 +60,15 @@ find_package(Python3 COMPONENTS Interpreter)
 if(NOT Python3_EXECUTABLE)
     set(Python3_EXECUTABLE python3)
 endif()
+# The launcher remakes a pack of another version: it takes the number from the tool itself, so that the two cannot differ.
+set(_hdtool "${CMAKE_CURRENT_SOURCE_DIR}/tools/assets/gta2_hdpack.py")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_hdtool}")
+file(STRINGS "${_hdtool}" _hdversion REGEX "^VERSION = [0-9]+")
+if(NOT _hdversion MATCHES "^VERSION = ([0-9]+)")
+    message(FATAL_ERROR "No 'VERSION = <number>' line in ${_hdtool}")
+endif()
 set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/mods/plugins/gta2_hd_textures.cpp" PROPERTIES
-    COMPILE_DEFINITIONS "GTA2_PYTHON=\"${Python3_EXECUTABLE}\";GTA2_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\"")
+    COMPILE_DEFINITIONS "GTA2_PYTHON=\"${Python3_EXECUTABLE}\";GTA2_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\";GTA2_HD_VERSION=${CMAKE_MATCH_1}")
 
 foreach(_cfg game.toml game_options.toml)
     add_custom_command(TARGET psx-runtime POST_BUILD

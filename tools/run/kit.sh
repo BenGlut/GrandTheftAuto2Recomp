@@ -116,7 +116,8 @@ hd)                                             # hd <set up kit folder>: the HD
   t=$(date +%s); open_kit hd 900 "wait:120;shot:$L/hd-1.png;play;wait:54000"; echo "from PLAY to the game, pack made: $(( $(date +%s) - t )) s"
   cat "$K/build-release/mods/texture-packs/SLES-01404-dualpass/status.txt" 2>/dev/null | head -5
   route hd "$LOAD"
-  "$PY" -c 'import sys; sys.path.insert(0, "tools/run"); from dbg import call; r = call("hd_textures"); print({k: r.get(k) for k in ("replacements", "active", "draw_queries", "matched_draws", "applied_draws")}); sys.exit(0 if r.get("applied_draws") else 1)'; rc=$?; stop; exit $rc ;;
+  "$PY" -c 'import sys; sys.path.insert(0, "tools/run"); from dbg import call; r = call("hd_textures"); print({k: r.get(k) for k in ("replacements", "active", "draw_queries", "matched_draws", "applied_draws")}); sys.exit(0 if r.get("applied_draws") else 1)' || exit 1
+  stop; sleep 3; t=$(date +%s); open_kit hd2 60 "$(play hd2)"; echo "second start, the pack kept: $(( $(date +%s) - t )) s"; stop ;;   # a pack made again takes minutes
 update)                                         # update <new kit.zip> <folder set up from the older kit, with its save>: a state is saved, the new
   Z="$2"; K="$(cd "$3" && pwd)" || exit 1; own_port || exit 1; rm -rf "$L"/upd*     # zip goes over it, the root program is opened and its window shot
   open_kit updold 120 "$(play updold)"; route updold "$LOAD"; state save || exit 1; stop; sleep 3

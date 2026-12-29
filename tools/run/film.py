@@ -128,7 +128,7 @@ hd = call('hd_textures'); with_hd = bool(hd.get('replacements') and hd.get('acti
 play('frames'); at_end = where(); after = call('hd_textures')
 if apart(at_end, end) > 0.3: fail(f'the replay does not repeat the drive: it ends at {at_end}, the chosen drive at {end}')
 if os.environ.get('GTA2_BEFORE'):   # the same drive with the sprites cut to whole dots, as before 0.3.0, to set side by side
-    os.makedirs(f'{OUT}/before'); call('mod_cmd', name='sprite_precision', args='0'); play('before'); call('mod_cmd', name='sprite_precision', args='1')
+    call('mod_cmd', name='sprite_precision', args='0'); play('before'); call('mod_cmd', name='sprite_precision', args='1')
     if apart(at_end, where()) > 0.05: fail('the drive with the whole dots differs')
 a, b = play(None)
 r = call('audio_wav', path=f'{OUT}/sound.wav', tap=0, start=str(a), count=str(b - a))

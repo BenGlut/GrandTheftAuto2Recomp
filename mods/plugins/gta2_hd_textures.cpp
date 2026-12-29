@@ -45,7 +45,7 @@ using namespace PSXRecompV4;
 namespace {
 
 constexpr const char* kTool = "assets/gta2_hdpack.py";
-constexpr int kToolVersion = 2; /* VERSION in gta2_hdpack.py */
+constexpr int kToolVersion = GTA2_HD_VERSION; /* VERSION in gta2_hdpack.py, set by CMakeLists.txt */
 
 /* Its own folder (C9a). Kept for activate(), which gets no context. */
 fs::path pack_dir;
