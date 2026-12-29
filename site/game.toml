@@ -73,7 +73,7 @@ area = "Saving and loading on the memory card"
 state = "Saved in the church, the program closed, loaded again, by script"
 
 [[status]]
-area = "20 minutes on foot and in cars"
+area = "20 minutes, about 15 of them walking in the streets; cars were driven in shorter runs"
 state = "By script: never under 49.7 of 50 frames a second, no sound underrun"
 
 [[status]]
