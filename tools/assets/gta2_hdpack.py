@@ -14,15 +14,15 @@ front end program holds the menu pictures in pieces, with a table of their sizes
 nothing bleeds between neighbours. Tiles and sprite pages are stored as palette indices (one image a page, named after
 the CRC-32 of the page): they follow every palette the game uses with them (clothes, car paints, shadows, fades). A sprite
 page is read with 16 colours (<crc>-index.png) and, for the cars and their damage pieces, with 256 (<crc>-index8.png,
-which the engine takes for 256-colour draws).
+which the engine takes for 256-colour draws). The cars are redrawn square by square, each in the paint it was drawn for.
 
 Two passes ("DualPass HD"), shared with other games in dualpass.py: pass 1 is ours; with --ai, pass 2 (Real-ESRGAN,
-downloaded once, a graphics card with Vulkan or Metal) redraws them. These keep pass 1: the cars and their damage
-pieces; the roads (tiles with the tint of the road surface); any other tile that pass 2 moves further from the original
-(measured, tile by tile). The loading screens and legal texts are copied by the game straight into the picture memory:
+downloaded once, a graphics card with Vulkan or Metal) redraws them; its dots come back to the palette's entries. A
+tile or a square of a car that pass 2 moves further from the original keeps pass 1 (measured one by one). The loading screens and legal texts are copied by the game straight into the picture memory:
 no texture is drawn, so they stay as they are.
 """
 import functools
+import multiprocessing
 import os
 import struct
 import sys
@@ -31,21 +31,21 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dualpass as d
 
-VERSION = 2                                              # raise it when the pictures change: the launcher then makes the pack again
+VERSION = 3                                              # raise it when the pictures change: the launcher then makes the pack again
 SCALE = 4
 PACK_DIR = 'gta2-texture-replacements'
 BOOT = {'SLES_014.04': 'SLES-01404', 'SLES_024.53': 'SLES-02453', 'SLUS_007.89': 'SLUS-00789'}
-# A road tile: this share of its dots has the tint of the road surface, within this distance (share of red and of blue).
-ROAD_SHARE, ROAD_TINT = 0.3, 0.03
-# A tile keeps pass 1 when pass 2, brought back to the original size, is this much further from the original than pass 1.
+# A tile or a square of a car keeps pass 1 when pass 2, brought back to the original size, is this much further from the original than pass 1.
 AWAY = (float(os.environ.get('GTA2_HD_AWAY', '1.0')), float(os.environ.get('GTA2_HD_AWAY_PLUS', '0.0')))
 
 PAINTS = (218, 254)                                       # the palettes the game repaints cars with
 BLOCK = 16                                                # texels: the square for which one car palette is chosen
+MARGIN = 4                                                # texels around it that both passes see
+CARS = []                                                 # (number of the art, the page's squares of pass 2, place)
 ICON_BYTES = 1344                                        # the menu's small icons, 48 x 28
-# A district file: size, palette-number table of the sprites, sprite records, a plain road tile.
-CITIES = {'WIL.STY': (890428, 0xd0c, 0x1e78, 130), 'STE.STY': (890316, 0xcfc, 0x1e68, 289),
-          'BIL.STY': (890708, 0xe24, 0x1f90, 306)}
+# A district file: size, palette-number table of the sprites, sprite records.
+CITIES = {'WIL.STY': (890428, 0xd0c, 0x1e78), 'STE.STY': (890316, 0xcfc, 0x1e68),
+          'BIL.STY': (890708, 0xe24, 0x1f90)}
 # Sprites stand one kind after the other; the file starts with the count of each. Kind 0 = cars (256 colours),
 # 1 to 5 = people, objects, effects, letters (16 colours), 6 = car damage pieces (256 colours).
 SPRITE_KINDS = 7
@@ -322,49 +322,69 @@ def distance(a, rows):
     return total / (w * h)
 
 
-def mark_roads(tiles, laid):
-    """sets a.road on the tiles of a city that have the tint of its road surface (NYC blue-grey, the two others olive and
-    green-blue). The tint is measured on the plain tiles that the city's map lays on road blocks."""
-    def tint(v):
-        r, g, b = v & 31, v >> 5 & 31, v >> 10 & 31
-        total = r + g + b
-        return (r / total, b / total, total) if total else (9.0, 9.0, 0)
-    means = []
-    for a in laid:
-        if all(a.pal[v] for v in a.px):
-            seen = [tint(a.pal[v]) for v in a.px]
-            means.append((sum(t[0] for t in seen) / len(seen), sum(t[1] for t in seen) / len(seen)))
-    if not means:
-        return
-    red, blue = (sorted(m[k] for m in means)[len(means) // 2] for k in (0, 1))
-    for a in tiles:
-        near = 0
-        for v in a.px:
-            r, b, total = tint(a.pal[v])
-            near += 6 <= total <= 66 and abs(r - red) <= ROAD_TINT and abs(b - blue) <= ROAD_TINT
-        a.road = near >= ROAD_SHARE * len(a.px)
+def car_entries(a, dots, one):
+    """pass 2 of a square of a car, RGBA x4 -> rows of palette indices. Each dot takes the nearest colour among the entries
+    of the texels around it, never one from farther: the game repaints the cars, and there such an entry may be any colour.
+    Where two of these entries look the same in this paint, the one of pass 1 stays, for the same reason."""
+    w, h, px = a.w, a.h, a.px
+    rgb = [d.c16(v) for v in a.pal]
+    memo, out = {}, []
+    for y in range(h):
+        lines = [bytearray(w * SCALE) for _ in range(SCALE)]
+        for x in range(w):
+            near = {px[r * w + c] for r in range(max(y - 1, 0), min(y + 2, h)) for c in range(max(x - 1, 0), min(x + 2, w))}
+            solid = tuple(sorted(i for i in near if a.pal[i]))
+            clear = next((i for i in sorted(near) if not a.pal[i]), None)
+            for j in range(SCALE):
+                row = dots[y * SCALE + j]
+                for i in range(x * SCALE, (x + 1) * SCALE):
+                    r, g, b, seen = row[i * 4:i * 4 + 4]
+                    if clear is not None and (not seen or not solid):
+                        lines[j][i] = clear
+                        continue
+                    key = solid, r >> 2, g >> 2, b >> 2
+                    entry = memo.get(key)
+                    if entry is None:
+                        entry = memo[key] = min(solid, key=lambda n: 2 * (rgb[n][0] - r) ** 2 + 4 * (rgb[n][1] - g) ** 2
+                                                + 3 * (rgb[n][2] - b) ** 2)
+                    lines[j][i] = entry
+        out += [bytes(line) for line in lines]
+    same = d.alike(a)
+    if same:
+        out = [bytes(p if same[e << 8 | p] else e for e, p in zip(two, first)) for two, first in zip(out, one)]
+    return out
 
 
 def compare(job):
     """-> (number, distance of pass 1, distance of pass 2, rows of pass 1, rows of pass 2)"""
-    k, a, kept = job
-    one, two = first_pass(a), kept.rows()
+    k, a, ai = job
+    one = first_pass(a)
+    two = ai.rows() if isinstance(ai, d.Kept) else car_entries(a, ai, one)
     return k, distance(a, one), distance(a, two), one, two
 
 
 def keep_first(arts, hd, say, pool, p0, p1):
-    """the last word on pass 2: the roads keep pass 1, and so does a tile that pass 2 moves further from the original"""
-    jobs = [(k, arts[k], v) for k, v in hd.items() if v is not None and arts[k].more[0]]
+    """the last word on pass 2: a tile or a square of a car that pass 2 moves further from the original keeps pass 1; the
+    squares of the cars that pass are handed to car_page()"""
+    cars = {k: (squares, at) for k, squares, at in CARS}
+    jobs = [(k, arts[k], v) for k, v in hd.items() if v is not None and (arts[k].more[0] or k in cars)]
     report = []
     for k, one, two, first, second in say.pool(pool.imap_unordered(compare, jobs), len(jobs), p0, p1, 'Comparing the two passes'):
-        kept = arts[k].road or two > one * AWAY[0] + AWAY[1]
+        kept = two > one * AWAY[0] + AWAY[1]
         if kept:
             hd[k] = None                                 # dualpass.py then takes pass 1
+        elif k in cars:
+            squares, at = cars[k]
+            squares[at] = second
+        if k in cars:
+            hd[k] = None                                 # car_page() writes these, not dualpass.py
         if os.environ.get('GTA2_HD_REPORT'):
             a = arts[k]
-            report.append((k, a.w, a.h, a.pal, bytes(a.px), one, two, first, second, kept, a.road))
-    both = sum(v is not None for v in hd.values())
-    print('gta2_hdpack: %d drawings with both passes, %d with pass 1 only' % (both, len(arts) - both), file=sys.stderr)
+            report.append((k, a.w, a.h, a.pal, bytes(a.px), one, two, first, second, kept, k in cars))
+    taken = sum(len(s) for s in {id(squares): squares for _, squares, _ in CARS}.values())
+    both = sum(v is not None for v in hd.values()) + taken
+    print('gta2_hdpack: %d drawings with both passes, %d with pass 1 only (of the cars\' squares: %d of %d with both)'
+          % (both, len(arts) - both, taken, len(CARS)), file=sys.stderr)
     if os.environ.get('GTA2_HD_REPORT'):
         import pickle
         with open(os.environ['GTA2_HD_REPORT'], 'wb') as f:
@@ -381,8 +401,8 @@ def cut_out(px, row, x, y, w, h):
     return [v for r in range(y, y + h) for v in px[r * row + x:r * row + x + w]]
 
 
-def district(data, name, arts, sheets):
-    size, numbers_at, records_at, road_tile = CITIES[name]
+def district(data, name, arts, sheets, pool):
+    size, numbers_at, records_at = CITIES[name]
     if len(data) != size:
         raise ValueError('%s of this disc is not the one this tool knows.' % name)
     counts = struct.unpack_from('<%dH' % SPRITE_KINDS, data, 0)
@@ -402,6 +422,7 @@ def district(data, name, arts, sheets):
         h, w = min(h, 240 - y), min(w, 256 - x)
         wide = z if 2 * w - 1 <= z <= 2 * w else 2 * w
         rects[page].append((2 * x, y, wide, h, numbers[i]))
+    cars = []
     for page in range(SPRITE_PAGES):
         data_at = pages + page * PAGE_BYTES
         upload = data[data_at:data_at + PAGE_BYTES]
@@ -416,9 +437,16 @@ def district(data, name, arts, sheets):
                 pal = colours_at(data, palettes + 512 * number, 16)
                 arts.append(d.Art(w, h, bytes(cut_out(nibbles, 512, x, y, w, h)), pal, follow=1, more=(False, 4)))
         # The cars and their damage pieces: the game reads the same page with 256 colours, in a second picture.
-        sheets[crc] = dict(w=128, h=240, data=upload, put={}, index=(0, places),
-                           finish=functools.partial(sprite_page, upload, paints, shared(places)))
-    tiles, ref = [], None
+        sheets[crc] = dict(w=128, h=240, data=upload, put={}, index=(0, places))
+        cars.append((crc, upload, shared(places)))
+    for (crc, upload, texels), chosen in zip(cars, pool.starmap(paint_of, [(upload, paints) for _, upload, _ in cars])):
+        squares = {}                                             # filled by keep_first() with the AI's squares
+        for (left, top), n in chosen.items():
+            part, w, h = square(upload, left, top)
+            if any(part):
+                CARS.append((len(arts), squares, (left, top)))
+                arts.append(d.Art(w, h, part, paints[n], flat=False, more=(False, 8)))
+        sheets[crc]['finish'] = functools.partial(sprite_page, upload, paints, chosen, squares, texels)
     for page in range(TILE_PAGES):
         data_at = size - (TILE_PAGES - page) * TILE_BYTES
         upload = data[data_at:data_at + TILE_PAGE]
@@ -432,16 +460,10 @@ def district(data, name, arts, sheets):
             if not any(pal[v] for v in part):
                 continue                                         # an empty slot
             a = d.Art(32, 32, bytes(fill_pinholes(part, 32, 32, pal)), pal, flat=False, follow=1, more=(True, 4))
-            a.road = False
             places[x, y, 32, 32] = len(arts)
             arts.append(a)
-            tiles.append(a)
-            if page * 64 + n == road_tile:
-                ref = a
         if places and crc not in sheets:
             sheets[crc] = dict(w=64, h=256, data=upload, put={}, index=(0, places))
-    if ref:
-        mark_roads(tiles, [ref])
 
 
 def menu_table(data):
@@ -501,10 +523,12 @@ def read(source, only, say):
         raise ValueError('This is not a Grand Theft Auto 2 disc (Europe, France or USA).')
     only = {n.strip().upper() for n in (only or '').split(',') if n.strip()}
     arts, sheets = [], {}
-    for name in CITIES:
-        if only and name[:-4] not in only:
-            continue
-        district(disc.read(*disc.files[name]), name, arts, sheets)
+    CARS.clear()
+    with multiprocessing.Pool() as pool:                         # paint_of() is the slow part of reading
+        for name in CITIES:
+            if only and name[:-4] not in only:
+                continue
+            district(disc.read(*disc.files[name]), name, arts, sheets, pool)
     if not only or 'MENU' in only:
         menus(disc.read(*disc.files['FRONTEND.OVL']), arts, sheets)
     return arts, sheets
@@ -575,22 +599,28 @@ def keep_local(upload, texels, written):
     d.png(written, w, h, bytes(rgba))
 
 
-def sprite_page(upload, paints, texels, written):
+def square(upload, left, top):
+    """the square of a sprite page at that place, with its margin -> (its dots, width, height)"""
+    x0, y0, x1, y1 = max(left - MARGIN, 0), max(top - MARGIN, 0), min(left + BLOCK + MARGIN, 256), min(top + BLOCK + MARGIN, 240)
+    return b''.join(upload[y * 256 + x0:y * 256 + x1] for y in range(y0, y1)), x1 - x0, y1 - y0
+
+
+def sprite_page(upload, paints, chosen, squares, texels, written):
     """the last step of a sprite page's index picture"""
     if written.endswith('-index.png'):
         keep_local(upload, texels, written)
-        car_page(upload, paints, written)
+        car_page(upload, paints, chosen, squares, written)
 
 
-def car_page(upload, paints, written):
-    """The 256-colour index picture of a sprite page (pass 1 only), written beside the 16-colour one: the cars keep it,
-    a damaged car is drawn from the same page. written: the 16-colour index picture that dualpass.py has just written."""
+def car_page(upload, paints, chosen, squares, written):
+    """The 256-colour index picture of a sprite page, written beside the 16-colour one: the cars are drawn with it,
+    a damaged car from the same page. written: the 16-colour index picture that dualpass.py has just written."""
     path = written[:-4] + '8.png'
     wide, row = bytearray(256 * SCALE * 240 * SCALE), 256 * SCALE
-    for (left, top), n in paint_of(upload, paints).items():      # each square is smoothed with a margin around it
-        x0, y0, x1, y1 = max(left - 4, 0), max(top - 4, 0), min(left + BLOCK + 4, 256), min(top + BLOCK + 4, 240)
-        part = b''.join(upload[y * 256 + x0:y * 256 + x1] for y in range(y0, y1))
-        rows = first_pass(d.Art(x1 - x0, y1 - y0, part, paints[n], more=(False, 8)))
+    for (left, top), n in chosen.items():                        # each square is enlarged with a margin around it
+        x0, y0 = max(left - MARGIN, 0), max(top - MARGIN, 0)
+        part, w, h = square(upload, left, top)
+        rows = squares.get((left, top)) or first_pass(d.Art(w, h, part, paints[n], more=(False, 8)))
         for y in range(top * SCALE, min(top + BLOCK, 240) * SCALE):
             a = y * row + left * SCALE
             wide[a:a + BLOCK * SCALE] = rows[y - y0 * SCALE][(left - x0) * SCALE:(left - x0 + BLOCK) * SCALE]

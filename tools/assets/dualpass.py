@@ -400,11 +400,14 @@ class Art:
     bottom), each None or a list of lines of colours, the nearest first. Or all the colours of the drawing with its surroundings, m texels wide.
     small: too few dots for the AI, pass 1 only. flat: give every part its average colour back after the AI (not for tiles: it shows the joints).
     line: a function(art) that draws the outline in its own way, as outline() cut into rows; None = the usual one. more: free, for the game's tool.
-    follow = 1: the AI's picture too is drawn back to the entries of the palette, so that the sheet's index picture follows every palette (a fade, a
+    A drawing of an index picture (see Tool) has both passes there as well: followed() draws the AI's dots back to the entries of the palette.
+    follow = 1: the same, and every picture of the sheet is made from these entries; the AI's picture too is drawn back to the entries of the palette, so that the sheet's index picture follows every palette (a fade, a
     flash): put may stay empty. follow = 16: the same, for a drawing that takes several palettes of 16, one for each part (the skin of a car):
     px = part * 16 + entry, pal = these palettes one after the other; no dot takes the entry of another part. Not with blend(). Give a palette whose colours differ well: entries that look the same are told apart by the texels around.
-    For a sheet only. kinds: see back(). redraw: the same for one picture a texture, see texture()"""
-    redraw = thin = False; kinds = None
+    For a sheet only. kinds: see back(). redraw: the same for one picture a texture, see texture()
+    soft: small letters or a picture that its maker has already smoothed (grey dots along the strokes). Scale2x makes lumps of these dots: set art.soft = True, pass 1
+    then enlarges the colours by a cubic curve before the AI, and a pack without the AI keeps the drawing as on the disc. Look at both ways before choosing"""
+    redraw = thin = soft = False; kinds = None
     def __init__(self, w, h, px, pal, around=None, m=0, small=False, flat=True, line=None, more=None, follow=0):
         self.w, self.h, self.px, self.pal, self.around, self.m, self.small, self.flat, self.line, self.more, self.follow = w, h, px, pal, around, m, small, flat, line, more, follow
 
@@ -445,12 +448,24 @@ def wide(a):
         out += mid; out += [right[k][r] for k in range(e)] if right and 0 <= y < h else [mid[-1]] * e
     return out
 
+def curve(px, w, h):
+    """colours x2 by Catmull-Rom's curve -> RGB rows. px: 15 bit colours without a hole, see fill()"""
+    n = lambda k, m: min(max(k, 0), m - 1); near, far = (-9, 111, 29, -3), (-3, 29, 111, -9)       # a dot of the large picture lies a quarter of a texel away; 128 = 1
+    taps = lambda m: [[(n(i - 1 + k - (not odd), m), q) for k, q in enumerate(near if odd else far)] for i in range(m) for odd in (0, 1)]
+    look = {v: c16(v)[:3] for v in set(px)}; tx, ty = taps(w), taps(h); lines = []
+    for y in range(h):
+        three = []
+        for c in range(3): row = [look[v][c] for v in px[y * w:(y + 1) * w]]; three.append([sum(row[i] * q for i, q in t) for t in tx])
+        lines.append([v for dot in zip(*three) for v in dot])
+    return [bytes([min(max(p + 8192 >> 14, 0), 255) for p in map(sum, zip(*([v * q for v in lines[j]] for j, q in t)))]) for t in ty]
+
 def inside(big, W, a, n, step=1):
     """cut the border off a picture n times larger -> rows"""
     e = edge(a); return [big[(y * W + e * n) * step:(y * W + (e + a.w) * n) * step] for y in range(e * n, (e + a.h) * n)]
 
 def plain(a):
     """pass 1, x4 -> rows of palette indices"""
+    if a.soft: rows = [bytes(v for v in a.px[y * a.w:(y + 1) * a.w] for _ in range(4)) for y in range(a.h) for _ in range(4)]; return Kept(a, rows) if a.follow else rows
     e = edge(a); W, H = a.w + 2 * e, a.h + 2 * e; pal = a.pal
     # a value is an index of the palette, or 1000 + a colour of a neighbour
     val = [1000 + c for c in wide(a)]; own_side = lambda s: not a.m and not (a.around and a.around[s])
@@ -530,9 +545,26 @@ def back(a, rows):
         out += [bytes(l) for l in lines]
     return out
 
+def alike(a):
+    """the pairs of entries that look the same in the drawing's own palette, as a table of 256 x 256, or None when there is none. Another palette may
+    tell them apart, and the AI's picture cannot: there the entry of pass 1 stays"""
+    f = lambda c: (c == 0, c & 31, c >> 5 & 31, c >> 10 & 31); use = sorted(set(a.px)); col = {i: f(a.pal[i]) for i in use}; t = bytearray(65536); some = False
+    for n, i in enumerate(use):
+        for j in use[:n]:
+            if col[i][0] == col[j][0] and max(abs(p - q) for p, q in zip(col[i][1:], col[j][1:])) < 2: t[i << 8 | j] = t[j << 8 | i] = some = True
+    return bytes(t) if some else None
+
+def followed(a, dots, one):
+    """the AI's dots of a drawing whose index picture follows every palette -> entries. one: (alike(a), the rows of pass 1), or None"""
+    rows = back(a, dots)
+    if one: same, rows1 = one; rows = [bytes([p if same[e << 8 | p] else e for e, p in zip(r, q)]) for r, q in zip(rows, rows1)]
+    return Kept(a, rows)
+
 def before(a):
     """pass 1 at x2 on the padded colours -> RGB rows for a page of the AI"""
-    e = edge(a); W, H = a.w + 2 * e, a.h + 2 * e; big = scale2x(fill(wide(a), W, H), W, H, nearness(lambda v: v)); tab = {v: c16(v)[:3] for v in set(big)}
+    e = edge(a); W, H = a.w + 2 * e, a.h + 2 * e
+    if a.soft: return curve(fill(wide(a), W, H), W, H)
+    big = scale2x(fill(wide(a), W, H), W, H, nearness(lambda v: v)); tab = {v: c16(v)[:3] for v in set(big)}
     return [b''.join([tab[v] for v in big[y * W * 2:(y + 1) * W * 2]]) for y in range(H * 2)]
 
 def after(job):
@@ -574,10 +606,11 @@ def write_page(job):
     png(path, PAGE, PAGE, bytes(b)); return 1
 
 def read_page(job):
-    """-> [(number, RGBA rows or None when the card returned a damaged picture)]"""
+    """-> [(number, RGBA rows or None when the card returned a damaged picture, the entries for an index picture or None)]
+    index: None, or (what followed() takes, does a picture in one palette use the drawing too?)"""
     src, dst, items = job; W, H, c, b = read_png(dst); sw, sh, sc, sb = read_png(src); out = []
     if (W, H) != (PAGE * 2, PAGE * 2): raise ValueError('unexpected size: ' + dst)
-    for n, a, x, y in items:
+    for n, a, x, y, index in items:
         w, h = (a.w + 2 * edge(a)) * 2, (a.h + 2 * edge(a)) * 2
         cut = lambda d, S, c, m: b''.join(d[((y * m + r) * S + x * m) * c:((y * m + r) * S + (x + w) * m) * c] for r in range(h * m))
         big, small = cut(b, W, c, 2), cut(sb, sw, sc, 1)
@@ -585,7 +618,11 @@ def read_page(job):
             o = bytearray(len(big) // 4 * 3)
             for k in range(3): o[k::3] = big[k::4]
             big = bytes(o)
-        out.append((n, None if damaged([big[k::3] for k in range(3)], w * 2, (w, h, sc, small), 2 * edge(a)) else Kept(a, back(a, after((a, big)))) if a.follow else after((a, big))))
+        if damaged([big[k::3] for k in range(3)], w * 2, (w, h, sc, small), 2 * edge(a)): out.append((n, None, None)); continue
+        dots = after((a, big))
+        if a.follow: out.append((n, Kept(a, back(a, dots)), None))
+        elif index: out.append((n, dots if index[1] else False, followed(a, dots, index[0])))
+        else: out.append((n, dots, None))
     return out
 
 def other_kind(w, h, mode, kinds, near=None):
@@ -647,6 +684,7 @@ def texture_1(job):
     for name, pal, semi in names:
         look = pal or a.pal; full = filled([look[i] for i in a.px], w, h); tab = {v: look[v] if v < 256 else full[v - 256] for v in used}; alpha = draw({v: 143 if semi and c & 0x8000 else 255 for v, c in tab.items()})
         if line: alpha = bytes([0 if not m else 127 if semi and m == 2 else v for m, v in zip(line, alpha)])
+        if semi and all(look[i] & 0x8000 for i in set(a.px) if look[i]): alpha = alpha.replace(b'\xff', b'\x8f')   # no opaque dot in the original, so none here: the colour that fills a hole has no bit 15 (Tomb Raider 4's lights had a rim of black dots)
         rgba = bytearray(len(big) * 4); rgba[3::4] = alpha; rgb = {v: c16(c or 0x8000) for v, c in tab.items()}
         for k in range(3): rgba[k::4] = draw({v: c[k] for v, c in rgb.items()})
         write_texture(os.path.join(out, name), a, rgba); alphas.append(zlib.compress(alpha, 1))
@@ -753,6 +791,11 @@ def left(folder, names):
 def pack_2(tool, exe, arts, sheets, rows, out, say, tmp, pool, p0, p1, p2, gpu=None, way=None):
     """-> (pictures, damaged drawings, what failed or None, note or None). way: DirectML instead of the Vulkan program, which then is not started at all"""
     src = os.path.join(tmp, 'src'); os.makedirs(src); page = pages(arts); name = lambda i: '%04d.png' % i
+    every = [] if isinstance(sheets, list) else list(sheets.values()); placed = {k for s in every if s.get('index') for places in s['index'][1:] for k in places.values() if not arts[k].follow}
+    coloured = placed if tool.blend else {k for s in every for put in s['put'].values() for k in put.values()}
+    def index(k):                                     # an index picture has both passes too: the AI's dots are drawn back to the entries of the palette
+        if k not in placed: return None
+        same = alike(arts[k]); return same and (same, rows[k]), k in coloured
     stay = os.path.join(os.path.dirname(os.path.abspath(tmp)), 'tools', 'unfinished')      # the AI's pages outlive a run that is stopped: the next one asks only for the others
     names = []; n = len(say.pool(pool.imap_unordered(write_page, [(os.path.join(src, name(i)), [(arts[k], x, y) for k, x, y in p]) for i, p in enumerate(page)]), len(page), p0, p1, 'Preparing pass 2'))
     for i in range(n):                                # a page is known by what is on it
@@ -764,7 +807,7 @@ def pack_2(tool, exe, arts, sheets, rows, out, say, tmp, pool, p0, p1, p2, gpu=N
     else: todo = found[:1] + [c for c in found if c[1] != found[0][1]][:1] or [(None, 'the graphics card')]
     for turn, (card, title) in enumerate(todo):
         if turn: say(p1, 'Pass 2: testing ' + title, True)
-        dst = os.path.join(stay, hashlib.sha256((MODEL + ' ' + title).encode()).hexdigest()[:12]); why = try_card(exe, card, say, tmp); hd = {}
+        dst = os.path.join(stay, hashlib.sha256((MODEL + ' ' + title).encode()).hexdigest()[:12]); why = try_card(exe, card, say, tmp); hd = {}; turned = {}
         if not why:
             have = left(dst, set(names)); done = lambda: len(os.listdir(dst)); say(p1, 'Pass 2: AI' + (': %d of %d pages are there from the run before' % (len(have), n) if have else ''), True)
             ask = os.path.join(tmp, 'ask-%d' % turn); os.makedirs(ask); code, err = 0, ''
@@ -774,7 +817,10 @@ def pack_2(tool, exe, arts, sheets, rows, out, say, tmp, pool, p0, p1, p2, gpu=N
             if LOST.decode() in err: why = 'the graphics card stopped (Vulkan error -4) after %d of %d pictures' % (done(), n)
             elif code or done() != n: why = 'Real-ESRGAN failed (%d of %d pictures): %s' % (done(), n, last(code, err))
             else:
-                for part in say.pool(pool.imap_unordered(read_page, [(os.path.join(src, names[i]), os.path.join(dst, names[i]), [(k, arts[k], x, y) for k, x, y in p]) for i, p in enumerate(page)]), len(page), p2, p2 + (.95 - p2) * .6, 'Finishing'): hd.update(part)
+                for part in say.pool(pool.imap_unordered(read_page, [(os.path.join(src, names[i]), os.path.join(dst, names[i]), [(k, arts[k], x, y, index(k)) for k, x, y in p]) for i, p in enumerate(page)]), len(page), p2, p2 + (.95 - p2) * .6, 'Finishing'):
+                    for k, v, entries in part:
+                        hd[k] = v
+                        if entries: turned[k] = entries
                 bad = sum(v is None for v in hd.values())           # before the kept ones are taken out
                 if bad * 20 > max(len(arts), 20): why = 'the graphics card returned damaged pictures (%d of %d)' % (bad, len(arts))
         if not why: break
@@ -787,6 +833,7 @@ def pack_2(tool, exe, arts, sheets, rows, out, say, tmp, pool, p0, p1, p2, gpu=N
         made = say.pool(pool.imap_unordered(texture_2, jobs), total, p2 + (.95 - p2) * .7, .98, 'Pass 2: pictures'); say.card = title; return sum(made), bad, None, note
     for k, v in hd.items():
         if isinstance(v, Kept): rows[k] = v; hd[k] = None
+    rows = {**dict(enumerate(rows)), **turned}
     def art(k, pal):
         if hd.get(k): return [r.translate(tool.shades) for r in hd[k]] if tool.shades else hd[k]
         return dyed(rows[k], pal or arts[k].pal)
