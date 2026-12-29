@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
-"""film.py <folder> [pictures]: film a drive in the streets with the pad: every guest picture (frames/f0000.png and up), the game's sound
-(sound.wav), take.txt, and with HD textures on the same drive with the original textures (original/f0000.png and up). The game is running, stands
+"""film.py <folder> [pictures]: film a drive in the streets with the pad: every guest picture (frames/f0000.jpg and up, 1440 x 1080), the game's sound
+(sound.wav), take.txt, and with HD textures on the same drive with the original textures (original/f0000.jpg and up). The game is running, stands
 by the road of the first district and was started with PSX_X_DEBUG_PAUSE=1 (tools/run/kit.sh film). The player gets into a car (car.py); the
 drive is then chosen half a second at a time, by trying a few inputs from a save state and keeping the one that goes furthest, and those inputs
 are played again from the first save state, picture by picture for each set of textures and once at a stretch for the sound.
 PSX_INTERNAL_RESOLUTION=4x gives pictures at four times the console's size."""
-import math, os, sys, time
+import math, os, shutil, subprocess, sys, time
 from dbg import call, picture
 from goto import where
 from car import get_in
 W = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 if len(sys.argv) < 2: sys.exit(__doc__)
-OUT = os.path.abspath(sys.argv[1]); TOTAL = int(sys.argv[2]) if len(sys.argv) > 2 else 1620         # 50 pictures a second: 32 s
-for d in ('frames', 'original'): os.makedirs(f'{OUT}/{d}', exist_ok=True)
+OUT = os.path.abspath(sys.argv[1]); TOTAL = int(sys.argv[2]) if len(sys.argv) > 2 else 1200         # about 50 pictures a second: 24 s
+for d in ('frames', 'original'): shutil.rmtree(f'{OUT}/{d}', ignore_errors=True); os.makedirs(f'{OUT}/{d}')
+FFMPEG = shutil.which('ffmpeg') or '/opt/homebrew/bin/ffmpeg'
+def keep(folder, first, n):
+    """the pictures as they are kept: JPG 1440 x 1080; the PNG ones, ten times as heavy, go at once (a mini's disk is small)"""
+    d = f'{OUT}/{folder}'
+    subprocess.run([FFMPEG, '-loglevel', 'error', '-y', '-start_number', str(first), '-i', f'{d}/f%04d.png', '-frames:v', str(n), '-vf',
+                    'scale=1440:1080:flags=lanczos', '-pix_fmt', 'yuvj420p', '-q:v', '2', '-start_number', str(first), f'{d}/f%04d.jpg'], check=True)
+    for i in range(first, first + n): os.remove(f'{d}/f{i:04d}.png')
 BIT = dict(UP=4, RIGHT=5, DOWN=6, LEFT=7, TRIANGLE=12, CIRCLE=13, CROSS=14, SQUARE=15)
 def pad(keys):
     b = 0xFFFF
@@ -70,7 +77,7 @@ def calibrate():
 def drive(total):
     """Chooses the inputs of the whole drive from save state 4; returns [(picture, buttons)] and where the player ends."""
     events, at, names = [], 0, []
-    gap = calibrate(); state('load')
+    gap = calibrate(); state('load'); mark, due = (0, where()), 300
     while at < total:
         state('save', 6)
         def tried(choices):
@@ -86,19 +93,27 @@ def drive(total):
             if pos >= n: break
             events.append((at + pos, keys)); pos += length
         run(parts, n); at += n; names.append(name)
+        if at >= due:                                 # a walker makes 2.5 blocks in 300 pictures: arrested, out of the car or stuck
+            if apart(mark[1], where()) < 3.5:
+                why = f'the car no longer goes: {apart(mark[1], where()):.1f} blocks in the 300 pictures before {at}'
+                if mark[0] < 1000: fail(why)
+                print(f'{why}: the take ends at {mark[0]}', flush=True); call('set_input', **pad('')); return events, mark[1], mark[0]
+            mark, due = (at, where()), due + 300
         if len(names) % 10 == 0: print(f'{at} pictures chosen, at {where()}, last: {names[-10:]}', flush=True)
     call('set_input', **pad(''))
-    return events, where()
+    return events, where(), total
 def play(pictures):
     """The drive from its save state, pictures kept in <pictures> (a folder name) if one is given; returns the sound samples at both ends."""
     state('load'); a = call('audio_wav', path=f'{OUT}/one.wav', tap=0, start=-1, count=1)['tap_total']
     marks = sorted(set(events) | {TOTAL})
-    at = 0
+    at = kept = 0
     while at < TOTAL:
         if at in events:
             r = call('set_input', **pad(events[at]))
             if not r.get('ok'): fail(f'set_input: {r}')
-        if pictures: step(1); shot(f'{OUT}/{pictures}/f{at:04d}.png'); at += 1
+        if pictures:
+            step(1); shot(f'{OUT}/{pictures}/f{at:04d}.png'); at += 1
+            if at % 200 == 0 or at == TOTAL: keep(pictures, kept, at - kept); kept = at
         else: nxt = next(m for m in marks if m > at); step(nxt - at); at = nxt
     b = call('audio_wav', path=f'{OUT}/one.wav', tap=0, start=-1, count=1)['tap_total']
     return a, b
@@ -107,10 +122,11 @@ if not get_in(): fail('no car')
 r = call('pause')
 if not r.get('ok'): fail(f'{r} (PSX_X_DEBUG_PAUSE=1 is missing)')
 state('save')
-chosen, end = drive(TOTAL); events = dict(chosen)          # of two choices at the same picture, the later one
+chosen, end, TOTAL = drive(TOTAL); events = dict(chosen)          # of two choices at the same picture, the later one
 play(None)                                   # the first load of a run of the program does not replay the same (seen on Spyro)
 hd = call('hd_textures'); with_hd = bool(hd.get('replacements') and hd.get('active'))
 play('frames'); at_end = where(); after = call('hd_textures')
+if apart(at_end, end) > 0.3: fail(f'the replay does not repeat the drive: it ends at {at_end}, the chosen drive at {end}')
 a, b = play(None)
 r = call('audio_wav', path=f'{OUT}/sound.wav', tap=0, start=str(a), count=str(b - a))
 if not r.get('ok'): fail(f'no sound: {r}')
@@ -122,10 +138,10 @@ if with_hd:
     if not r.get('ok') or r.get('replacements'): fail(f'HD textures stay on: {r}')
     play('original'); other = where()
     if apart(at_end, other) > 0.05: fail(f'the two drives differ: {at_end} and {other}')
-    second = f'original/f0000.png to f{TOTAL - 1:04d}.png, the same inputs from the same save state; frames/ has the HD textures (at least {ap} draws of {q} replaced over the take and its sound run)'
+    second = f'original/f0000.jpg to f{TOTAL - 1:04d}.jpg, the same inputs from the same save state; frames/ has the HD textures (at least {ap} draws of {q} replaced over the take and its sound run)'
 miss = call('dispatch_stats').get('miss_total')
 open(f'{OUT}/take.txt', 'w').write(f'''Grand Theft Auto 2 (European disc, SLES-01404), the macOS kit set up on this computer: a drive in the first district
-pictures: frames/f0000.png to f{TOTAL - 1:04d}.png, {TOTAL}, every guest picture, 50 a second, internal resolution 4x of the console's lines
+pictures: frames/f0000.jpg to f{TOTAL - 1:04d}.jpg (1440 x 1080), {TOTAL}, every guest picture, 50 a second, internal resolution 4x of the console's lines
 original textures: {second}
 sound: sound.wav, 44100 Hz stereo, {b - a} samples ({(b - a) / 44100:.2f} s: with it, play the pictures at {TOTAL * 44100 / (b - a):.3f} a second, the
 console's own rate), the same inputs played again from the same save state

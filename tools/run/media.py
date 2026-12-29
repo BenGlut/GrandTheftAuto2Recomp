@@ -8,9 +8,10 @@ Needs a Python with Pillow (python3.13 of Homebrew has it)."""
 import os, subprocess, sys
 from PIL import Image
 W = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-def frame(take, i): return four_three(Image.open(f'{take}/frames/f{i:04d}.png').convert('RGB'))
+def ext(take): return 'jpg' if os.path.exists(f'{take}/frames/f0000.jpg') else 'png'
+def frame(take, i): return four_three(Image.open(f'{take}/frames/f{i:04d}.{ext(take)}').convert('RGB'))
 def four_three(im): return im if im.width * 3 == im.height * 4 else im.resize((1280, 960), Image.LANCZOS)      # the console's picture, shown as 4:3
-def count(take): return len([f for f in os.listdir(f'{take}/frames') if f.startswith('f') and f.endswith('.png')])
+def count(take): return len([f for f in os.listdir(f'{take}/frames') if f.startswith('f') and f.endswith('.' + ext(take))])
 a = sys.argv[1:]
 if len(a) >= 2 and a[0] == 'sheet':
     take, step = a[1], int(a[2]) if len(a) > 2 else 50; ids = list(range(0, count(take), step)); cw, ch, cols = 320, 240, 6
@@ -29,7 +30,7 @@ elif len(a) == 3 and a[0] == 'still':
     im.resize((960, 720), Image.LANCZOS).save(p, quality=86); print(p, os.path.getsize(p) // 1024, 'KB')
 elif len(a) == 2 and a[0] == 'mp4':
     take = a[1]
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '50', '-i', f'{take}/frames/f%04d.png', '-i', f'{take}/sound.wav',
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '50', '-i', f'{take}/frames/f%04d.{ext(take)}', '-i', f'{take}/sound.wav',
                     '-vf', 'scale=1280:960:flags=lanczos,setsar=1', '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', f'{take}/take.mp4'], check=True)
     print(f'{take}/take.mp4')
 else: sys.exit(__doc__)

@@ -127,3 +127,5 @@ python3 -I "<notes>/shared/pool.py" build <this folder> gta2-build1 'tools/run/g
   nearest, press Triangle once, hold Cross: in a car the second 60 pictures go further than 0.65 blocks.
 - Sprites of a page lie over one another, each with its own palette: where they do, the HD index picture keeps to the entries around
   (`keep_local`), else a dashboard icon got magenta dots.
+- Dithering (rule C92, 2026-12-29): off, on and fine give the same picture at 4x with HD in the church and in a street (only the walkers
+  differ, they move between the shots); the default stays.
