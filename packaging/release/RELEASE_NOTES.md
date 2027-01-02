@@ -19,8 +19,9 @@ moved or renamed the folder after installing it, unzip into a new one. The HD pa
 |---|---|---|---|
 | Kit set up from the zip and a disc | yes: built in about 2 minutes on a Mac mini (M6) | not tested | not tested |
 | New game to the streets, save, load after a restart | yes, by script | not tested | not tested |
-| DualPass HD made by the launcher from that disc | yes: 2 to 5 minutes, every textured draw of the loaded scene replaced, kept at the next start | not tested | not tested |
+| DualPass HD made by the launcher from that disc | yes: 128 s on a Mac mini (M6), every textured draw of the loaded scene replaced, kept at the next start | not tested | not tested |
 | Update from 0.3.0: save and save state still load | yes: memory cards unchanged, the state loads, same program as a new set-up | not tested | not tested |
-| DualPass HD counted in the three districts (2 and 3 reached with the game's own `ITSALLUP` code) | yes: every textured draw of the start and a short walk | not tested | not tested |
+| DualPass HD in districts 2 and 3 (reached with the game's own `ITSALLUP` code) | yes: every textured draw of the start and a short walk | not tested | not tested |
+| 20 minutes with the HD textures, about 15 of them on foot in the streets (cars were driven in shorter runs) | yes: never under 49.7 of 50 frames a second, no sound underrun | not tested | not tested |
 
 **No person has played it yet**: scripts did, on a Mac. The sound was measured, not judged by ear.
