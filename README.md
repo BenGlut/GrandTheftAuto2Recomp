@@ -82,7 +82,8 @@ on its box. The French (SLES-02453) and American (SLUS-00789) discs are not supp
 This is an **early version**. A script set it up from the macOS kit and played it (Apple Silicon); **no person has played it yet**, and a real controller
 is not tested. With 0.1.0, on a Windows 11 PC (Core i5-6500, Intel HD Graphics 530) a script built the kit and walked in the streets of the first
 district, and on a fresh Ubuntu 24.04 (x86-64) with the packages below the installed game started; speed and sound were not measured on either.
-This version and its HD textures were tried on a Mac only. Tell us how far
+With 0.4.0, on a new Ubuntu 24.04 in a container, the kit built the game from the disc, which opened and played its opening
+films. The HD textures were tried on a Mac only. Tell us how far
 you get: [open an issue](https://github.com/BenGlut/GrandTheftAuto2Recomp/issues) with your system and the place in the game.
 
 ## Play in four steps
