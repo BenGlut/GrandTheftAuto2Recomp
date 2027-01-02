@@ -2,7 +2,7 @@
 
 Written by a script before each commit (format 2); do not edit. A better line here = a better first sentence in the file.
 
-Version 0.3.0. psxrecomp beb8198761; recomp-ui c40e9d59d1
+Version 0.4.0. psxrecomp 1acccd5cf4; recomp-ui c40e9d59d1
 
 ## Editions of the disc: one program each
 | serial | disc | DISC | configuration | load | entry | code size | known functions | generated in | md5 of track 1 |
@@ -51,6 +51,7 @@ Version 0.3.0. psxrecomp beb8198761; recomp-ui c40e9d59d1
 - `checks.py`: [folder]: quick checks of a game repository, without a build and without game data.
 - `heavy_lock.sh`: shared from the notes folder (shared/heavy_lock.sh), v7: a queue inside the same queue does not block, a priority is a head start, three hours for 1, ...
 - `make_icon.py`: draws this project's own icon (a yellow car seen from above on a night street) into assets/psxrecomp.png and .ico, the names the build reads.
+- `strip_setup_test_data.py`: Remove memory-card and save-state data from player setup kits.
 
 ## tools/assets
 - `dualpass.py` [source --out --ai --gpu --ai-cache --directml --launcher --jobs]: "DualPass HD", one tool for every game.
