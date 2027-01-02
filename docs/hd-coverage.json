@@ -125,6 +125,7 @@
  "passes": {
   "both": 9686,
   "first_only": 2192,
+  "original": 12,
   "why": "drawings keep pass 1 where pass 2 moves them further from the original, measured one by one: 416 tiles and 1776 squares of the cars"
  }
 }
