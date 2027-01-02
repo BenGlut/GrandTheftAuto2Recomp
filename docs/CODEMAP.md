@@ -63,6 +63,7 @@ Version 0.4.0. psxrecomp 1acccd5cf4; recomp-ui c40e9d59d1
 - `car.py`: "<walk steps to the church's street>": walk there and on to the streets, then get into a car.
 - `church.sh`: a new player named BIGSCORE ($1,000,000, a cheat of the game), start area 1, walk to the church, save the game.
 - `dbg.py`: Wait until the game made n more VBlanks: the same time for the game whether it is paced or runs as fast as it can.
+- `districts.sh`: <pack folder>: the HD counters in districts 2 and 3.
 - `dump.sh`: <name> "<walk steps>": walk.py with the engine's "HD Texture Packs" mod in capture mode.
 - `env.sh`: read by generate.sh, build.sh and run.sh.
 - `film.py`: <folder> [pictures]: film a drive in the streets with the pad: every guest picture (frames/f0000.jpg and up, 1440 x 1080), the game's sound ...
@@ -129,9 +130,9 @@ A line `{1: a, 2: b}[DISC]` gives the address in each edition of the table above
   - 35: - The save point is the "JESUS SAVES" church next to the start point of area 1, by the floppy disk. It costs $50,000 (`50000` at 0x80107F74;
   - 36: script `WIL.SCR` command 864, opcode 438, loaded at 0x80128B50; the routine that builds the save data is 0x800BF738).
   - 40: blocks at 0x8011FAC4. A second save asks to overwrite; the card then held one game.
-  - 87: - `SLES_014.04`: 0x80010000 to 0x80039800. It loads `frontend.ovl` and `game.ovl` (names at 0x80010000 and 0x80010010) at
-  - 88: **0x80039378**, the end of its list of constructors, one over the other (calls at 0x80011d58 and 0x80011e00).
-  - 89: - Code runs named in `aot/overlays.json`: front end 0x80125ED0..0x80136B68 (the file is mostly data), game 0x8003937C..0x80106A78
-  - 92: start. `InitHeap(0x80039364, ...)` wrote a block header at 0x80039368, over the second constructor (the list at 0x80039360
-  - 93: holds 0x8001260C, 0x80012AE8, 0x80015684). The console writes one zero at the base. Repaired by two `[[recompiler.patch]]`
-  - 136: computes the four corners of a car, person or object in 18.14 fixed point (0x8004B0D0, then 0x80087438, 0x80087B8C, 0x80087F20) and cuts them
+  - 89: - `SLES_014.04`: 0x80010000 to 0x80039800. It loads `frontend.ovl` and `game.ovl` (names at 0x80010000 and 0x80010010) at
+  - 90: **0x80039378**, the end of its list of constructors, one over the other (calls at 0x80011d58 and 0x80011e00).
+  - 91: - Code runs named in `aot/overlays.json`: front end 0x80125ED0..0x80136B68 (the file is mostly data), game 0x8003937C..0x80106A78
+  - 94: start. `InitHeap(0x80039364, ...)` wrote a block header at 0x80039368, over the second constructor (the list at 0x80039360
+  - 95: holds 0x8001260C, 0x80012AE8, 0x80015684). The console writes one zero at the base. Repaired by two `[[recompiler.patch]]`
+  - 138: computes the four corners of a car, person or object in 18.14 fixed point (0x8004B0D0, then 0x80087438, 0x80087B8C, 0x80087F20) and cuts them

@@ -55,6 +55,8 @@
   kinds whose counts are the first 7 u16 of the file (kind 0 cars and kind 6 damage pieces: 256 colours; the others 16).
   Palette number of each record of kinds 0 to 5: a u16 table. Record table and palette table: WIL 0x1e78/0xd0c,
   STE 0x1e68/0xcfc, BIL 0x1f90/0xe24.
+  Sprite pages start at 37436 (WIL), 37420 (STE), 37716 (BIL). STE's last tile page is 96 bytes short (61 palettes), so
+  its offsets cannot be counted from the end of the file: 0.1.0 to 0.3.0 did, and replaced nothing in district 2.
 - Since 0.2.0 the HD tool reads the menu program's own table (`menu_table`): after the records `{u32 0, u32 size, bytes}` (from offset 8) come
   `{u32 count, u32 0}`, `count` entries of 16 bytes (width, height, palette number at +8, 256 colours at +9) and the palettes (512 bytes each).
   248 drawings on each of the three discs.

@@ -31,7 +31,7 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dualpass as d
 
-VERSION = 3                                              # raise it when the pictures change: the launcher then makes the pack again
+VERSION = 4                                              # raise it when the pictures change: the launcher then makes the pack again
 SCALE = 4
 PACK_DIR = 'gta2-texture-replacements'
 BOOT = {'SLES_014.04': 'SLES-01404', 'SLES_024.53': 'SLES-02453', 'SLUS_007.89': 'SLUS-00789'}
@@ -43,9 +43,10 @@ BLOCK = 16                                                # texels: the square f
 MARGIN = 4                                                # texels around it that both passes see
 CARS = []                                                 # (number of the art, the page's squares of pass 2, place)
 ICON_BYTES = 1344                                        # the menu's small icons, 48 x 28
-# A district file: size, palette-number table of the sprites, sprite records.
-CITIES = {'WIL.STY': (890428, 0xd0c, 0x1e78), 'STE.STY': (890316, 0xcfc, 0x1e68),
-          'BIL.STY': (890708, 0xe24, 0x1f90)}
+# A district file: size, palette-number table of the sprites, sprite records, start of the sprite pages. STE's last tile
+# page stops 96 bytes short of the others, so nothing here is counted from the end of the file.
+CITIES = {'WIL.STY': (890428, 0xd0c, 0x1e78, 37436), 'STE.STY': (890316, 0xcfc, 0x1e68, 37420),
+          'BIL.STY': (890708, 0xe24, 0x1f90, 37716)}
 # Sprites stand one kind after the other; the file starts with the count of each. Kind 0 = cars (256 colours),
 # 1 to 5 = people, objects, effects, letters (16 colours), 6 = car damage pieces (256 colours).
 SPRITE_KINDS = 7
@@ -402,15 +403,16 @@ def cut_out(px, row, x, y, w, h):
 
 
 def district(data, name, arts, sheets, pool):
-    size, numbers_at, records_at = CITIES[name]
+    size, numbers_at, records_at, pages = CITIES[name]
     if len(data) != size:
         raise ValueError('%s of this disc is not the one this tool knows.' % name)
     counts = struct.unpack_from('<%dH' % SPRITE_KINDS, data, 0)
     kind_of = [k for k, n in enumerate(counts) for _ in range(n)]
     total = len(kind_of)
     numbers = struct.unpack_from('<%dH' % (total - counts[6]), data, numbers_at)   # the damage pieces have none
-    pages = size - TILE_PAGES * TILE_BYTES - PALETTES - SPRITE_PAGES * PAGE_BYTES
     palettes = pages + SPRITE_PAGES * PAGE_BYTES
+    tiles = palettes + PALETTES
+    data = data.ljust(tiles + TILE_PAGES * TILE_BYTES, b'\0')      # the palettes a short last page lacks: empty slots
     paints = [colours_at(data, palettes + 512 * n, 256)         # the cars' own palettes, then their other paints
               for n in [*sorted(set(numbers[:counts[0]])), *range(*PAINTS)]]
     rects = [[] for _ in range(SPRITE_PAGES)]                    # page -> (x, y, w, h, palette number), 16 colours
@@ -448,7 +450,7 @@ def district(data, name, arts, sheets, pool):
                 arts.append(d.Art(w, h, part, paints[n], flat=False, more=(False, 8)))
         sheets[crc]['finish'] = functools.partial(sprite_page, upload, paints, chosen, squares, texels)
     for page in range(TILE_PAGES):
-        data_at = size - (TILE_PAGES - page) * TILE_BYTES
+        data_at = tiles + page * TILE_BYTES
         upload = data[data_at:data_at + TILE_PAGE]
         crc = zlib.crc32(upload)
         nibbles = [v for b in upload for v in (b & 15, b >> 4)]
