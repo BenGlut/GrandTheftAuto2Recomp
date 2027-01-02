@@ -2,6 +2,12 @@
 
 Newest first. Versions follow `0.MINOR.PATCH`: MINOR for something new for the player, PATCH for corrections only.
 
+## 0.4.0 (2027-01-02)
+
+- DualPass HD works in the second district: its graphics file was read 96 bytes too early, so nothing there was replaced.
+- Newer engine.
+- The kits no longer carry the memory cards of the engine's own tests.
+
 ## 0.3.0 (2026-12-29)
 
 - Cars, people and objects no longer change size as they move. The game computes their corners with fractions of a dot and then cuts them

@@ -77,12 +77,16 @@ area = "20 minutes, about 15 of them walking in the streets; cars were driven in
 state = "By script: never under 49.7 of 50 frames a second, no sound underrun"
 
 [[status]]
-area = "The other districts, the missions, the American and French discs"
+area = "The second and third districts"
+state = "Reached and walked a little by script, with the game's own ITSALLUP code"
+
+[[status]]
+area = "The missions, the American and French discs"
 state = "Not tested"
 
 [[status]]
 area = "DualPass HD textures, five languages"
-state = "Counted in the running game on macOS: 97.9 to 100 % of textured draws"
+state = "Counted in the running game on macOS, in the three districts: 97.9 to 100 % of textured draws"
 
 [[known_issues]]
 text = "No person has played it yet; the sound was not judged by ear."

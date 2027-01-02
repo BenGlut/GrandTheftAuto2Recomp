@@ -72,10 +72,10 @@ on its box. The French (SLES-02453) and American (SLUS-00789) discs are not supp
 
 | | | |
 |---|---|---|
-| <img src="docs/readme/i-played.svg" width="24" height="24" alt=""> | **The game** | Intro, menus and the streets of the first district, on foot and in cars. Missions and the other two districts are not tested yet |
+| <img src="docs/readme/i-played.svg" width="24" height="24" alt=""> | **The game** | Intro, menus and the streets of the first district, on foot and in cars. The second and third districts were reached and walked a little; missions are not tested yet |
 | <img src="docs/readme/i-adds.svg" width="24" height="24" alt=""> | **Memory card** | A game was saved in the church, and loaded again after a restart |
 | <img src="docs/readme/i-speed.svg" width="24" height="24" alt=""> | **Speed and sound** | 20 minutes, about 15 of them walking in the streets, on a Mac mini (M6; cars were driven in shorter runs): never under 49.7 of the disc's 50 frames a second, no sound underrun, 220 MB of memory |
-| <img src="docs/readme/i-adds.svg" width="24" height="24" alt=""> | **HD textures** | DualPass HD, made from your disc: in the five languages, 98 to 100 % of the textured drawing of the menus, the start of the first district and a walk used them |
+| <img src="docs/readme/i-adds.svg" width="24" height="24" alt=""> | **HD textures** | DualPass HD, made from your disc: in the five languages, 98 to 100 % of the textured drawing of the menus and the first district used them, and all of it in a short walk in the other two |
 | <img src="docs/readme/i-region.svg" width="24" height="24" alt=""> | **Languages** | The five of the European disc, chosen on its own first screen |
 | <img src="docs/readme/i-disc.svg" width="24" height="24" alt=""> | **BIOS** | None to find: the free OpenBIOS is built in |
 
